@@ -34,7 +34,10 @@ export class RibbonMesh {
       if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
       this.sample(s.p, s.kinks, s.kind === "hair" ? Math.min(0.035 * H, span * 0.03) : 0);
       if (s.kind === "main") {
-        this.relax(6);
+        const last = (POINTS - 1) * 2;
+        const reach = Math.hypot(s.p[last] - s.p[0], s.p[last + 1] - s.p[1]);
+        const slack = span / Math.max(reach, 1) - 1;
+        this.relax(Math.min(90, 6 + Math.max(0, slack - 0.05) * 120));
         for (let i = 0; i < POINTS; i++) {
           s.drawn[i * 2] = this.xs[i * SUB];
           s.drawn[i * 2 + 1] = this.ys[i * SUB];
