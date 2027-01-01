@@ -86,7 +86,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (strands.attach > 0) {
-        mesh.build(strands, H, 4.5 / k);
+        const normal = f.pill.at(strands.anchor).ny;
+        mesh.build(strands, H, 4.5 / k, normal * normal * normal * normal);
         gl.bindVertexArray(ribbons);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, mesh.data.subarray(0, mesh.count * STRIDE), gl.DYNAMIC_DRAW);
