@@ -124,7 +124,7 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       triangle();
       blurPass.use();
       gl.uniform1i(blurPass.u("uTex"), 0);
-      const reach = H * 0.17;
+      const reach = H * 0.22;
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadowB.framebuffer);
       bind(0, shadowA.texture);
       gl.uniform2f(blurPass.u("uStep"), reach / f.width, 0);
