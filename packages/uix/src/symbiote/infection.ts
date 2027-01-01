@@ -3,7 +3,7 @@ import { clamp, lerp, smoothstep } from "../math/scalar";
 import type { StrandField } from "./strands";
 
 interface Growth {
-  kind: "wrap" | "sprout" | "drip";
+  kind: "wrap" | "ring" | "sprout" | "drip";
   /** Angle round the hand, or position along the cuff for a drip. */
   at: number;
   /** Coat level at which it breaks out. */
@@ -17,7 +17,7 @@ interface Growth {
 
 /** The hand in button heights, measured from the fingertip. */
 const PALM = { x: 0.12, y: 0.6, rx: 0.23, ry: 0.27 };
-const CUFF = { left: 0, right: 0.25, y: 0.98 };
+const CUFF = { left: 0, right: 0.22, y: 0.88 };
 
 /** What the goo does on a glove it has taken over: it crawls, sprouts and drips. */
 export class Infection {
@@ -35,18 +35,21 @@ export class Infection {
           period: 2.4 + random() * 2.2,
           length: kind === "drip" ? 0.16 + random() * 0.2 : 0.2 + random() * 0.22,
           bend: (random() < 0.5 ? -1 : 1) * (0.25 + random() * 0.45),
-          radius: kind === "wrap" ? 0.017 + random() * 0.017 : 0.015 + random() * 0.012,
+          radius: kind === "wrap" || kind === "ring" ? 0.017 + random() * 0.017 : 0.015 + random() * 0.012,
         });
       }
     };
     add("wrap", 9);
+    add("ring", 3);
     add("sprout", 10);
     add("drip", 3);
   }
 
   shape(g: Growth, time: number, H: number, field: StrandField, xs: Float32Array, ys: Float32Array) {
     if (field.released) return null;
-    const taken = smoothstep(g.delay, g.delay + 0.25, field.coat);
+    // On the button the body does most of the holding, so this thins out.
+    const busy = g.kind === "wrap" ? 1 - 0.8 * field.grab : 1;
+    const taken = smoothstep(g.delay, g.delay + 0.25, field.coat) * busy;
     if (taken < 0.02) return null;
     const n = xs.length - 1;
     const put = (i: number, x: number, y: number) => {
@@ -75,6 +78,17 @@ export class Infection {
         const gulp = 0.009 * Math.exp(-Math.pow((t - ((time * 0.5 + g.phase) % 1.4)) / 0.12, 2));
         return (g.radius + gulp) * Math.pow(Math.sin(Math.PI * clamp(t * 0.96 + 0.02, 0, 1)), 0.5) * H * taken;
       };
+    }
+
+    if (g.kind === "ring") {
+      // Coils that climb the pointing finger.
+      const y0 = 0.05 + ((g.at * 0.26 + time * 0.022) % 0.26);
+      const fade = smoothstep(0.05, 0.1, y0) * (1 - smoothstep(0.26, 0.31, y0));
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        put(i, lerp(-0.062, 0.066, u), y0 + g.bend * 0.12 * (u - 0.5) + 0.035 * Math.sin(u * Math.PI) + 0.006 * Math.sin(u * 8 + time * 3));
+      }
+      return (t: number) => g.radius * 0.85 * Math.pow(Math.sin(Math.PI * clamp(t * 0.94 + 0.03, 0, 1)), 0.45) * H * taken * fade;
     }
 
     const beat = Math.sin((time / g.period) * Math.PI * 2 + g.phase);

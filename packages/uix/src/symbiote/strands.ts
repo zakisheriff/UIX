@@ -50,7 +50,8 @@ export class StrandField {
   stretch = 0;
   anchor = 0;
   energy = 0;
-  private released = false;
+  /** True while no glove is being held. */
+  released = false;
   private clock = 0;
   private mains: Strand[];
 
