@@ -31,130 +31,75 @@ export function drawFace() {
     g.restore();
   }
 
-  // The mouth: a wide snarl with ragged lips, higher at the corners.
-  const SPAN = 1330;
-  const upper = (t: number) => ({
-    x: (t - 0.5) * SPAN,
-    y: 690 + 120 * Math.sin(t * Math.PI) + 9 * Math.sin(t * 31) + 6 * Math.sin(t * 57 + 1),
-  });
-  const lower = (t: number) => ({
-    x: (t - 0.5) * SPAN * (1 - 0.05 * Math.sin(t * Math.PI)),
-    y: 690 + 455 * Math.pow(Math.sin(t * Math.PI), 0.9) + 8 * Math.sin(t * 27 + 2),
-  });
+  // The mouth: an open grin, higher at the corners.
+  const upper = (t: number) => ({ x: (t - 0.5) * 1180, y: 700 + 130 * Math.sin(t * Math.PI) });
+  const lower = (t: number) => ({ x: (t - 0.5) * 1180, y: 700 + 500 * Math.pow(Math.sin(t * Math.PI), 0.8) });
   const mouth = new Path2D();
-  for (let i = 0; i <= 90; i++) {
-    const p = upper(i / 90);
+  for (let i = 0; i <= 60; i++) {
+    const p = upper(i / 60);
     mouth.lineTo(p.x, p.y);
   }
-  for (let i = 90; i >= 0; i--) {
-    const p = lower(i / 90);
+  for (let i = 60; i >= 0; i--) {
+    const p = lower(i / 60);
     mouth.lineTo(p.x, p.y);
   }
   mouth.closePath();
-  const throat = g.createRadialGradient(0, 930, 20, 0, 930, 620);
-  throat.addColorStop(0, "#050103");
-  throat.addColorStop(0.45, "#1d0308");
-  throat.addColorStop(1, "#0a0205");
+  const throat = g.createRadialGradient(0, 960, 40, 0, 960, 560);
+  throat.addColorStop(0, "#1c0206");
+  throat.addColorStop(0.6, "#3a060d");
+  throat.addColorStop(1, "#12020a");
   g.fillStyle = throat;
   g.fill(mouth);
 
   g.save();
   g.clip(mouth);
-  const tongue = g.createRadialGradient(-40, 1010, 10, 0, 1120, 330);
-  tongue.addColorStop(0, "#b3303c");
-  tongue.addColorStop(0.5, "#7c1520");
-  tongue.addColorStop(1, "#26040a");
+  const tongue = g.createLinearGradient(0, 940, 0, 1220);
+  tongue.addColorStop(0, "#7d1620");
+  tongue.addColorStop(0.5, "#c43440");
+  tongue.addColorStop(1, "#6b0f19");
   g.fillStyle = tongue;
   g.beginPath();
-  g.moveTo(-330, 1240);
-  g.bezierCurveTo(-300, 1040, -130, 975, 0, 1016);
-  g.bezierCurveTo(130, 975, 300, 1040, 330, 1240);
+  g.moveTo(-300, 1260);
+  g.bezierCurveTo(-270, 1000, -120, 950, 0, 992);
+  g.bezierCurveTo(120, 950, 270, 1000, 300, 1260);
   g.fill();
-  g.strokeStyle = "rgba(20, 0, 5, 0.6)";
-  g.lineWidth = 12;
+  g.strokeStyle = "rgba(70, 6, 14, 0.7)";
+  g.lineWidth = 10;
   g.beginPath();
-  g.moveTo(0, 1022);
-  g.quadraticCurveTo(14, 1090, 2, 1200);
+  g.moveTo(0, 1000);
+  g.quadraticCurveTo(12, 1090, 0, 1240);
   g.stroke();
-  // Wet highlights.
-  g.fillStyle = "rgba(255, 205, 205, 0.30)";
-  for (const [x, y, w, h, r] of [[-120, 1034, 62, 10, -0.28], [112, 1040, 48, 8, 0.3], [-40, 1060, 20, 6, 0]]) {
-    g.beginPath();
-    g.ellipse(x, y, w, h, r, 0, Math.PI * 2);
-    g.fill();
-  }
   g.restore();
 
-  const random = createRandom(23);
-  /** One fang: a tapering, hooked cone with its own light side and shadow side. */
-  const fang = (x: number, y: number, dir: number, long: number, half: number, lean: number, hook: number, dim: number) => {
-    const tipX = x + lean;
-    const tipY = y + dir * long;
-    const root = y - dir * 40;
-    const shape = new Path2D();
-    shape.moveTo(x - half, root);
-    shape.bezierCurveTo(x - half * 0.9 + hook, y + dir * long * 0.35, tipX - half * 0.34 + hook, y + dir * long * 0.72, tipX, tipY);
-    shape.bezierCurveTo(tipX + half * 0.30 + hook, y + dir * long * 0.70, x + half * 0.95 + hook, y + dir * long * 0.33, x + half, root);
-    shape.closePath();
-    g.save();
-    g.clip(shape);
-    const round = g.createLinearGradient(x - half + lean * 0.35, 0, x + half + lean * 0.35, 0);
-    round.addColorStop(0, "#a89f8f");
-    round.addColorStop(0.25, "#f6f2e8");
-    round.addColorStop(0.5, "#ffffff");
-    round.addColorStop(0.75, "#ddd6c8");
-    round.addColorStop(1, "#857c6e");
-    g.fillStyle = round;
-    g.fillRect(x - 200, Math.min(root, tipY) - 20, 400, long + 60);
-    // Dark gum at the root, clean enamel at the tip.
-    const gum = g.createLinearGradient(0, root, 0, tipY);
-    const lip = 40 / (long + 40);
-    gum.addColorStop(0, "rgba(5, 4, 6, 1)");
-    gum.addColorStop(lip, "rgba(8, 5, 7, 0.9)");
-    gum.addColorStop(lip + (1 - lip) * 0.16, "rgba(40, 26, 22, 0.45)");
-    gum.addColorStop(lip + (1 - lip) * 0.42, "rgba(40, 26, 22, 0)");
-    g.fillStyle = gum;
-    g.fillRect(x - 200, Math.min(root, tipY) - 20, 400, long + 60);
-    if (dim > 0) {
-      g.fillStyle = `rgba(14, 3, 6, ${dim})`;
-      g.fillRect(x - 200, Math.min(root, tipY) - 20, 400, long + 60);
-    }
-    g.restore();
-  };
-  const row = (edge: typeof upper, dir: number, count: number, longest: number, width: number, dim: number) => {
+  const random = createRandom(11);
+  const teeth = (edge: typeof upper, dir: number, count: number, longest: number) => {
     for (let i = 0; i < count; i++) {
-      const t = 0.03 + ((i + 0.5 + (random() - 0.5) * 0.42) / count) * 0.94;
-      const at = edge(t);
-      const arch = Math.pow(Math.sin(t * Math.PI), 0.7);
-      // Every few teeth one grows much longer than its neighbours.
-      const rank = random() < 0.4 ? 1 : 0.5 + random() * 0.3;
-      const long = longest * (0.22 + 0.78 * arch) * rank;
-      const half = width * (0.55 + 0.45 * arch) * (0.72 + 0.42 * rank);
-      const lean = (0.5 - t) * 90 * rank + (random() - 0.5) * 22;
-      fang(at.x, at.y, dir, long, half, lean, (random() - 0.5) * 16, dim);
+      const t = 0.035 + ((i + 0.5) / count) * 0.93;
+      const base = edge(t);
+      const arch = Math.sin(t * Math.PI);
+      const long = longest * (0.3 + 0.7 * arch) * (0.72 + random() * 0.5);
+      const half = (1180 / count) * 0.56;
+      const lean = (0.5 - t) * 70 + (random() - 0.5) * 24;
+      const tipX = base.x + lean;
+      const tipY = base.y + dir * long;
+      const ivory = g.createLinearGradient(0, base.y, 0, tipY);
+      // The roots disappear into the goo.
+      ivory.addColorStop(0, "#08070a");
+      ivory.addColorStop(0.16, "#5d564c");
+      ivory.addColorStop(0.42, "#e4dece");
+      ivory.addColorStop(1, "#fffdf6");
+      g.fillStyle = ivory;
+      g.beginPath();
+      g.moveTo(base.x - half, edge(Math.max(0, t - 0.56 / count)).y - dir * 8);
+      g.quadraticCurveTo(base.x - half * 0.5, base.y + dir * long * 0.55, tipX, tipY);
+      g.quadraticCurveTo(base.x + half * 0.75, base.y + dir * long * 0.5, base.x + half, edge(Math.min(1, t + 0.56 / count)).y - dir * 8);
+      g.fill();
+      g.strokeStyle = "rgba(30, 14, 14, 0.55)";
+      g.lineWidth = 3;
+      g.stroke();
     }
   };
-  // Lips cut the roots off, so no tooth starts outside the mouth.
-  g.save();
-  g.clip(mouth);
-  // A second row sits back in the dark.
-  row(upper, 1, 26, 170, 17, 0.72);
-  row(lower, -1, 24, 140, 16, 0.72);
-  row(lower, -1, 19, 250, 25, 0);
-  row(upper, 1, 21, 345, 27, 0);
-  g.restore();
-
-  // Threads of spit between the jaws.
-  g.lineCap = "round";
-  for (const [t, u, sag] of [[0.2, 0.235, 12], [0.315, 0.3, -10], [0.69, 0.705, 10], [0.8, 0.765, -12]]) {
-    const from = upper(t);
-    const to = lower(u);
-    g.strokeStyle = "rgba(235, 228, 222, 0.34)";
-    g.lineWidth = 3.5;
-    g.beginPath();
-    g.moveTo(from.x, from.y + 40);
-    g.quadraticCurveTo((from.x + to.x) / 2 + sag, (from.y + to.y) / 2, to.x, to.y - 30);
-    g.stroke();
-  }
+  teeth(lower, -1, 19, 170);
+  teeth(upper, 1, 21, 235);
   return canvas;
 }
