@@ -45,6 +45,7 @@ export class StrandField {
   stretch = 0;
   anchor = 0;
   energy = 0;
+  private released = false;
   private clock = 0;
   private mains: Strand[];
 
@@ -101,6 +102,7 @@ export class StrandField {
 
   /** Advance the simulation. `x, y` is the fingertip relative to the pill centre, in px. */
   update(dt: number, pill: Pill, x: number, y: number, held: boolean) {
+    this.released = !held;
     const H = pill.radius * 2;
     const unit = H / HAND.unitsPerHeight;
     // The strands reach for the middle of the glove, not its fingertip.
@@ -176,7 +178,7 @@ export class StrandField {
     const last = POINTS - 1;
     const wanted = (Math.hypot(bx - ax, by - ay) * s.slack) / last;
     // Stretches at once, but takes a moment to reel the slack back in.
-    s.rest = wanted > s.rest ? wanted : lerp(s.rest, wanted, approach(s.kind === "hair" ? 4 : 9, STEP));
+    s.rest = wanted > s.rest ? wanted : lerp(s.rest, wanted, approach(this.released ? 45 : s.kind === "hair" ? 4 : 9, STEP));
 
     const gravity = H * (s.kind === "hair" ? 2.5 : 9) * STEP * STEP;
     const drag = s.kind === "hair" ? 0.95 : 0.93;
