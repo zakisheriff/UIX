@@ -150,14 +150,10 @@ vec3 dayWall(vec2 p) {
   float fallen = 1.0 - smoothstep(-blur, blur, body);
   c = mix(c, c * vec3(0.440, 0.458, 0.480), fallen * mix(1.0, 0.72, along / 136.0));
 
-  // Sunlight split by the mirrors: prism colours that fan round the ball.
-  float fan = atan(q.y, q.x) / TAU;
-  vec2 s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.3);
-  vec2 s2 = spots(p, normalize(vec3(0.62, -0.30, 0.66)), 1.3);
-  vec3 k1 = mix(vec3(1.0), hue(fan * 1.0 + s.y * 0.38 + uTime * 0.05), 0.86);
-  vec3 k2 = mix(vec3(1.0), hue(fan * 1.0 + s2.y * 0.38 + 0.45 + uTime * 0.05), 0.86);
-  c = mix(c, c * k1 * 0.72 + k1 * 0.30, s.x * 0.92);
-  c = mix(c, c * k2 * 0.72 + k2 * 0.30, s2.x * 0.66);
+  // Off: plain warm sunlight. Colour is saved for the on state.
+  float s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.5).x;
+  float lifted = mix(1.0, 1.6, max(inside * shade, fallen * 0.5));
+  c += vec3(0.105, 0.092, 0.060) * s * lifted;
   return c;
 }
 
@@ -214,12 +210,6 @@ vec3 dayBall(vec3 n, Tile t, float grout) {
   // Tiles are very slightly bowed, so reflections slide across each face.
   m = normalize(m + (t.e * t.uv.x * t.size.x + t.s * t.uv.y * t.size.y) * 0.34);
   vec3 c = room(reflect(vec3(0.0, 0.0, -1.0), m), flatZ, hash(t.id + 2.0));
-  // Dichroic coating: each mirror leans to its own colour as it turns.
-  vec3 film = hue(t.n.x * 0.55 - t.n.y * 0.45 + hash(t.id + 7.0) * 0.30 + uTime * 0.07);
-  float bright = dot(c, vec3(0.30, 0.59, 0.11));
-  c = mix(c, film * (bright * 1.15 + 0.10) + bright * 0.16, mix(0.72, 0.42, smoothstep(0.55, 0.95, length(n.xy))));
-  float spark = smoothstep(0.90, 1.0, sin(uTime * 1.7 + hash(t.id + 3.0) * TAU)) * step(0.72, hash(t.id + 9.0));
-  c = mix(c, mix(film, vec3(1.0), 0.55), spark * smoothstep(0.2, 0.7, n.z));
   c = mix(c, vec3(0.235, 0.215, 0.195), grout * 0.90);
   c *= mix(0.66, 1.0, smoothstep(0.0, 0.42, n.z));
   return c * (1.0 - 0.10 * smoothstep(0.0, 1.0, n.x * 0.6 + n.y * 0.7));
