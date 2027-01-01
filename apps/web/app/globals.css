@@ -10,20 +10,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --page: #000;
+    --page: #3a3a40;
     --ink: #fff;
-    --muted: #98989d;
-    --panel: #1c1c1e;
+    --muted: #b4b4bb;
+    --panel: #4a4a51;
     --line: #2c2c2e;
   }
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --page: #000;
+  --page: #3a3a40;
   --ink: #fff;
-  --muted: #98989d;
-  --panel: #1c1c1e;
+  --muted: #b4b4bb;
+  --panel: #4a4a51;
   --line: #2c2c2e;
 }
 
@@ -37,6 +37,7 @@
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
@@ -90,7 +91,6 @@ a {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 36px;
 }
 
 .title {
@@ -117,6 +117,24 @@ a {
 
 .install code {
   font-family: inherit;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.category {
+  color: var(--muted);
+  font-size: 15px;
 }
 
 @media (max-width: 860px) {

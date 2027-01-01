@@ -6,7 +6,9 @@ import styles from "./SymbioteDemo.module.css";
 export function SymbioteDemo() {
   return (
     <div className={styles.stage}>
-      <SymbioteButton>let’s collaborate</SymbioteButton>
+      <SymbioteButton hoverLabel="tap me" spread>
+        come near me
+      </SymbioteButton>
     </div>
   );
 }

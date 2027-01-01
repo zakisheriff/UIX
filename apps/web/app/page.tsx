@@ -1,5 +1,4 @@
 import { GlassButton } from "@zakisheriff/liquid-glass";
-import { Card } from "../components/Card";
 import { CopyButton } from "../components/CopyButton";
 import { SymbioteDemo } from "../components/SymbioteDemo";
 
@@ -8,7 +7,7 @@ const INSTALL = "npm install @zakisheriff/uix";
 const SYMBIOTE = `import { SymbioteButton } from "@zakisheriff/uix";
 
 <div style={{ position: "relative", height: 480, display: "grid", placeItems: "center" }}>
-  <SymbioteButton onClick={() => {}}>let’s collaborate</SymbioteButton>
+  <SymbioteButton hoverLabel="tap me" spread>come near me</SymbioteButton>
 </div>`;
 
 export default function Page() {
@@ -29,9 +28,16 @@ export default function Page() {
             <CopyButton value={INSTALL} variant="filled" size="sm">Copy</CopyButton>
           </div>
         </div>
-        <Card name="Symbiote Button" category="Buttons" code={SYMBIOTE}>
+        <article>
           <SymbioteDemo />
-        </Card>
+          <div className="meta">
+            <div>
+              <h2 className="name">Symbiote Button</h2>
+              <p className="category">Buttons</p>
+            </div>
+            <CopyButton value={SYMBIOTE}>Copy code</CopyButton>
+          </div>
+        </article>
       </main>
     </>
   );

@@ -1,13 +1,15 @@
+/* Runs to the edges of the window, so the goo is never cut off by a box. */
 .stage {
   position: relative;
   display: grid;
   place-items: center;
-  height: 100%;
+  width: 100vw;
+  height: clamp(360px, 56vh, 620px);
+  margin-left: calc(50% - 50vw);
   overflow: hidden;
-  background: linear-gradient(#f0eef3 0%, #ebe9ee 50%, #e5e3e8 66%, #dfdde1 100%);
   touch-action: pan-y;
 }
 
 .stage button {
-  font-size: clamp(18px, 5.1vw, 36px);
+  font-size: clamp(22px, 5.6vw, 38px);
 }
