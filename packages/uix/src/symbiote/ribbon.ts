@@ -2,6 +2,8 @@ import { lerp, smoothstep } from "../math/scalar";
 import { POINTS, type StrandField } from "./strands";
 
 const SUB = 4;
+/** Hairs are not blended with their neighbours, so they only need room for antialiasing. */
+const HAIR_PAD = 1.25;
 const SAMPLES = (POINTS - 1) * SUB + 1;
 /** x, y, signed lateral distance, radius, distance past the end of the ribbon */
 export const STRIDE = 5;
@@ -40,7 +42,7 @@ export class RibbonMesh {
       } else {
         this.pin(field.strands[s.from[0]].drawn, s.from[1], field.strands[s.to[0]].drawn, s.to[1]);
       }
-      this.emit(pad, (t) => {
+      this.emit(s.kind === "hair" ? HAIR_PAD : pad, (t) => {
         if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
         const along = (t * span) / H;
         const foot = s.root * Math.exp(-along / 0.3) * smoothstep(-0.02, 0.2, along);
