@@ -31,7 +31,7 @@ const base: CSSProperties = {
   appearance: "none",
   border: 0,
   margin: 0,
-  padding: "0 1.83em",
+  padding: "0 1.92em",
   height: "3.24em",
   borderRadius: "1.62em",
   fontFamily: FONT,
