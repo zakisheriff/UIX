@@ -224,7 +224,7 @@ export class StrandField {
           mx += s.p[i * 2] / group.length;
           my += s.p[i * 2 + 1] / group.length;
         }
-        const pull = 0.05 * smoothstep(0.25, 0.7, i / (POINTS - 1));
+        const pull = 0.022 * smoothstep(0.25, 0.7, i / (POINTS - 1));
         for (const s of group) {
           s.p[i * 2] += (mx - s.p[i * 2]) * pull;
           s.p[i * 2 + 1] += (my - s.p[i * 2 + 1]) * pull;
