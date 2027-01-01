@@ -59,15 +59,16 @@ export class RibbonMesh {
   private membrane(field: StrandField, H: number, pad: number, grown: number, flat: number) {
     const centre = field.strands[4].p;
     const length = Math.min(0.8, field.stretch * 0.6) * H;
+    const back = 0.12 * H;
     const dx = centre[8] - centre[0];
     const dy = centre[9] - centre[1];
     const d = Math.hypot(dx, dy) || 1;
     for (let i = 0; i < SAMPLES; i++) {
       const t = i / (SAMPLES - 1);
-      this.xs[i] = centre[0] + (dx / d) * t * length;
-      this.ys[i] = centre[1] + (dy / d) * t * length;
+      this.xs[i] = centre[0] + (dx / d) * (t * (length + back) - back);
+      this.ys[i] = centre[1] + (dy / d) * (t * (length + back) - back);
     }
-    this.emit(pad, (t) => smoothstep(-0.05, 0.16, t) * lerp(lerp(0.4, 0.64, flat), 0.01, Math.pow(t, 0.6)) * H * grown * Math.min(1, field.stretch * 2));
+    this.emit(pad, (t) => smoothstep(-0.05, 0.3, t) * lerp(lerp(0.2, 0.66, flat), 0.01, Math.pow(t, 0.6)) * H * grown * Math.min(1, field.stretch * 2));
   }
 
   private sample(p: Float32Array, kinks: Float32Array, rough: number) {
