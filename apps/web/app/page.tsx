@@ -1,7 +1,6 @@
 import { GlassButton } from "@zakisheriff/liquid-glass";
 import { Card } from "../components/Card";
 import { CopyButton } from "../components/CopyButton";
-import { DiscoCard } from "../components/DiscoCard";
 import { SymbioteDemo } from "../components/SymbioteDemo";
 
 const INSTALL = "npm install @zakisheriff/uix";
@@ -11,10 +10,6 @@ const SYMBIOTE = `import { SymbioteButton } from "@zakisheriff/uix";
 <div style={{ position: "relative", height: 480, display: "grid", placeItems: "center" }}>
   <SymbioteButton onClick={() => {}}>let’s collaborate</SymbioteButton>
 </div>`;
-
-const DISCO = `import { DiscoSwitch } from "@zakisheriff/uix";
-
-<DiscoSwitch onCheckedChange={(on) => console.log(on)} />`;
 
 export default function Page() {
   return (
@@ -27,7 +22,7 @@ export default function Page() {
         <div className="intro">
           <div>
             <h1 className="title">Components</h1>
-            <p className="count">2 components</p>
+            <p className="count">1 component</p>
           </div>
           <div className="install">
             <code>{INSTALL}</code>
@@ -38,7 +33,6 @@ export default function Page() {
           <Card name="Symbiote Button" category="Buttons" code={SYMBIOTE}>
             <SymbioteDemo />
           </Card>
-          <DiscoCard code={DISCO} />
         </div>
       </main>
     </>
