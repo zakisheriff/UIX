@@ -150,7 +150,5 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1f(composePass.u("uGloveScale"), H / HAND.unitsPerHeight);
       triangle();
     },
-
-    dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
   };
 }
