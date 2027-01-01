@@ -121,7 +121,7 @@ export class StrandField {
 
     // Touching the body soaks the glove at once. Pulled away, goo only creeps up
     // the strands, and what is already there stays.
-    const soaked = reach < 0.12;
+    const soaked = reach < 0.12 || pill.distance(x, y) < 0.05 * H;
     const wants = held ? Math.max(this.coat, soaked ? 1 : smoothstep(0.12, 0.55, reach)) : 0;
     this.coat += (wants - this.coat) * approach(!held ? 5.5 : soaked ? 4.5 : 1.15, dt);
 
