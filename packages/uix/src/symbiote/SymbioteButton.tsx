@@ -57,6 +57,7 @@ const base: CSSProperties = {
   cursor: "pointer",
   userSelect: "none",
   WebkitUserSelect: "none",
+  WebkitTouchCallout: "none",
   WebkitTapHighlightColor: "transparent",
 };
 
@@ -202,10 +203,23 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       settled = 0;
       loop.wake();
     };
+    // Holding a finger down would otherwise select the text around the button.
+    const root = document.documentElement;
+    let selectable: string | null = null;
+    const allowSelection = (allow: boolean) => {
+      if (allow && selectable !== null) {
+        root.style.setProperty("-webkit-user-select", selectable);
+        selectable = null;
+      } else if (!allow && selectable === null) {
+        selectable = root.style.getPropertyValue("-webkit-user-select");
+        root.style.setProperty("-webkit-user-select", "none");
+      }
+    };
     const pressDown = (e: PointerEvent) => {
       if (e.button !== 0 || button.disabled) return;
       const r = bounds.getBoundingClientRect();
       pressId = e.pointerId;
+      allowSelection(false);
       pressX = e.clientX;
       pressY = e.clientY;
       press.start(e.clientX - r.left - centerX, e.clientY - r.top - centerY);
@@ -217,6 +231,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     const pressUp = (e: PointerEvent) => {
       if (e.pointerId !== pressId) return;
       pressId = -1;
+      allowSelection(true);
       press.end();
       loop.wake();
     };
@@ -281,6 +296,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       bounds.removeEventListener("pointerleave", release);
       bounds.removeEventListener("pointercancel", release);
       setCursor(false);
+      allowSelection(true);
       setLive(false);
     };
   }, [boundsRef]);

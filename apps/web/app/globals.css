@@ -52,6 +52,15 @@ p {
   margin: 0;
 }
 
+/* A long press belongs to the button, not to text selection. */
+@media (hover: none) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
 a {
   color: inherit;
   text-decoration: none;

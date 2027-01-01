@@ -27,7 +27,7 @@ export function createTakeover({ button, pill, hint, onChange }: Options) {
 
   const layer = document.createElement("div");
   layer.dataset.uixSymbiote = "";
-  layer.style.cssText = "position:fixed;inset:0;z-index:2147483647;cursor:pointer;touch-action:none;overflow:hidden";
+  layer.style.cssText = "position:fixed;inset:0;z-index:2147483647;cursor:pointer;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none";
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   canvas.setAttribute("aria-hidden", "true");
   const note = document.createElement("div");
