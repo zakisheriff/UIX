@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
+import { darknessBehind } from "./backdrop";
 import { createLoop } from "../gl/loop";
 import { Pill } from "../math/pill";
 import { drawLabel } from "./label";
@@ -109,10 +110,18 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     let y = 0;
     let held = false;
     let settled = 0;
+    let night = darknessBehind(bounds);
+    let nightAge = 0;
 
     const loop = createLoop(canvas, (dt) => {
       const restHeight = pill.radius * 2;
       if (!calm.matches) time += dt;
+      // The page can change theme at any time.
+      nightAge += dt;
+      if (nightAge > 0.4) {
+        nightAge = 0;
+        night = darknessBehind(bounds);
+      }
       press.update(dt, restHeight, calm.matches);
       // The whole body gives: it swells, squashes and leans, and the goo follows.
       const swell = 1 + 0.085 * press.depth.value;
@@ -144,6 +153,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
         restHeight,
         press,
         swap,
+        night,
         hand: held ? 1 : 0,
       });
       if (!calm.matches || press.moving) return true;
@@ -266,6 +276,13 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     window.addEventListener("pointermove", pressMove);
     window.addEventListener("pointerup", pressUp);
     window.addEventListener("pointercancel", pressUp);
+    const scheme = matchMedia("(prefers-color-scheme: dark)");
+    const recolor = () => {
+      nightAge = 1;
+      settled = 0;
+      loop.wake();
+    };
+    scheme.addEventListener("change", recolor);
     const observer = new ResizeObserver(measure);
     observer.observe(button);
     observer.observe(bounds);
@@ -282,6 +299,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       relabel.current = () => {};
       loop.stop();
       observer.disconnect();
+      scheme.removeEventListener("change", recolor);
       button.removeEventListener("pointerdown", pressDown);
       button.removeEventListener("keydown", keyDown);
       button.removeEventListener("keyup", keyUp);

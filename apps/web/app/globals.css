@@ -10,20 +10,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --page: #3a3a40;
+    --page: #000;
     --ink: #fff;
-    --muted: #b4b4bb;
-    --panel: #4a4a51;
+    --muted: #98989d;
+    --panel: #1c1c1e;
     --line: #2c2c2e;
   }
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --page: #3a3a40;
+  --page: #000;
   --ink: #fff;
-  --muted: #b4b4bb;
-  --panel: #4a4a51;
+  --muted: #98989d;
+  --panel: #1c1c1e;
   --line: #2c2c2e;
 }
 

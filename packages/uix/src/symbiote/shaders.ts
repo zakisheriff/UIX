@@ -178,6 +178,8 @@ float flow(vec2 q) {
   return 0.6 * sin(q.x * 5.2 + q.y * 7.0 + t * 1.4) + 0.4 * sin(q.x * 9.0 - q.y * 11.0 - t * 1.8);
 }
 
+uniform float uNight;
+
 /** Black glass: everything is measured in button heights. */
 vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   float H = uPill.y * 2.0;
@@ -291,6 +293,12 @@ void main() {
       dist(c - ivec2(0, 1), p + vec2(0, px)) - dist(c + ivec2(0, 1), p - vec2(0, px)));
     n /= max(length(n), 1e-4);
     gooColor = shadeGoo(p, d, n, body);
+    // On a black page the outline lights up instead, as if lit from behind.
+    float e = -d / H;
+    float line = smoothstep(0.0, 0.007, e) * smoothstep(0.050, 0.008, e);
+    float top = pow(0.5 + 0.5 * dot(n, normalize(vec2(-0.45, -0.89))), 1.6);
+    float under = pow(max(dot(n, normalize(vec2(0.55, 0.84))), 0.0), 2.0);
+    gooColor += uNight * line * (vec3(0.80, 0.84, 1.0) * mix(0.16, 0.50, top) + vec3(0.30, 0.28, 0.62) * under * 0.45);
   }
 
   // Glove artwork.
@@ -351,7 +359,7 @@ void main() {
     // A wet edge, so a black glove still reads against the black body.
     float edge = textureLod(uHand, left, 3.6).a;
     float facing = clamp(0.55 + 2.2 * (hx * 0.6 + hy * 0.8), 0.0, 1.0);
-    light += 0.34 * band(0.62, 0.92, 0.14, edge) * smoothstep(0.75, 1.0, glove.a) * facing * smoothstep(0.25, -0.05, body / H);
+    light += 0.34 * band(0.62, 0.92, 0.14, edge) * smoothstep(0.75, 1.0, glove.a) * mix(facing, 0.35 + 0.65 * facing, uNight) * max(smoothstep(0.25, -0.05, body / H), uNight);
     // Folds of wet goo sliding over the hand.
     vec2 hq = art / 420.0 + 7.0;
     vec2 slide = vec2(flow(hq + vec2(0.02, 0.0)) - flow(hq - vec2(0.02, 0.0)),

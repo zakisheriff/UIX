@@ -24,6 +24,8 @@ export interface SymbioteFrame {
   press: Press;
   /** 0 shows the first label, 1 the second. */
   swap: number;
+  /** 1 on a black page, where the goo needs a light edge to be seen. */
+  night: number;
 }
 
 export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
@@ -168,6 +170,7 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(composePass.u("uLabel"), 2);
       gl.uniform1i(composePass.u("uAltLabel"), 4);
       gl.uniform1f(composePass.u("uSwap"), f.swap);
+      gl.uniform1f(composePass.u("uNight"), f.night);
       gl.uniform1i(composePass.u("uHand"), 3);
       const at = f.pill.at(strands.anchor);
       gl.uniform2f(composePass.u("uBump"), at.x - at.nx * H * 0.19, at.y - at.ny * H * 0.19);
