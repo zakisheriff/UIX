@@ -1,7 +1,7 @@
 import { GlassButton } from "@zakisheriff/liquid-glass";
 import { Card } from "../components/Card";
 import { CopyButton } from "../components/CopyButton";
-import { DiscoDemo } from "../components/DiscoDemo";
+import { DiscoCard } from "../components/DiscoCard";
 import { SymbioteDemo } from "../components/SymbioteDemo";
 
 const INSTALL = "npm install @zakisheriff/uix";
@@ -38,9 +38,7 @@ export default function Page() {
           <Card name="Symbiote Button" category="Buttons" code={SYMBIOTE}>
             <SymbioteDemo />
           </Card>
-          <Card name="Disco Switch" category="Switches" code={DISCO}>
-            <DiscoDemo />
-          </Card>
+          <DiscoCard code={DISCO} />
         </div>
       </main>
     </>
