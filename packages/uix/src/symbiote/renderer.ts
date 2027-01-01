@@ -93,7 +93,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.viewport(0, 0, w, h);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      mesh.build(strands, f.pill, f.time, 8 / k);
+      const room = Math.min(f.centerX, f.width - f.centerX) - f.pill.half - f.pill.radius;
+      mesh.build(strands, f.pill, f.time, 8 / k, room);
       if (mesh.count > 0) {
         gl.bindVertexArray(ribbons);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);

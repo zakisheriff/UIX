@@ -45,9 +45,10 @@ export class Tendrils {
 
   /**
    * Fills xs and ys with the limb's centre line and returns its radius profile,
-   * or null while it is fully inside the body.
+   * or null while it is fully inside the body. `room` is the free space in px
+   * beside the pill, which limbs on the ends must not outgrow.
    */
-  shape(t: Tendril, time: number, pill: Pill, calm: number, xs: Float32Array, ys: Float32Array) {
+  shape(t: Tendril, time: number, pill: Pill, calm: number, room: number, xs: Float32Array, ys: Float32Array) {
     const H = pill.radius * 2;
     const beat = Math.sin((time / t.period) * Math.PI * 2 + t.phase);
     // Quick to lunge, slow to let go.
@@ -84,7 +85,8 @@ export class Tendrils {
         ? 2 * pill.half + Math.PI * pill.radius + (0.08 + t.home * 0.84) * 2 * pill.half
         : (t.home + t.drift * Math.sin(time * 0.37 + t.phase)) * pill.length;
     const root = pill.at(along);
-    const reach = (t.length * grown + 0.1) * H;
+    const fit = Math.max(0, room - 0.12 * H) / Math.max(Math.abs(root.nx), 0.25);
+    const reach = Math.min(t.length * grown * H, fit) + inset;
     const step = reach / n;
     let x = root.x - root.nx * inset;
     let y = root.y - root.ny * inset;

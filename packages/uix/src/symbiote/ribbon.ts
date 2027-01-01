@@ -25,7 +25,7 @@ export class RibbonMesh {
   private xs = new Float32Array(SAMPLES);
   private ys = new Float32Array(SAMPLES);
 
-  build(field: StrandField, pill: Pill, time: number, pad: number) {
+  build(field: StrandField, pill: Pill, time: number, pad: number, room: number) {
     const H = pill.radius * 2;
     const size = (field.strands.length + this.tendrils.list.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
@@ -35,7 +35,7 @@ export class RibbonMesh {
     // The body stays busy on its own, and calms down while it holds the glove.
     const calm = 1 - 0.8 * smoothstep(0.1, 0.9, field.stretch * field.attach);
     for (const t of this.tendrils.list) {
-      const radius = this.tendrils.shape(t, time, pill, calm, this.xs, this.ys);
+      const radius = this.tendrils.shape(t, time, pill, calm, room, this.xs, this.ys);
       if (radius) this.emit(pad, radius);
     }
     this.strandStart = this.hairStart = this.count;
