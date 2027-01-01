@@ -57,7 +57,7 @@ export class StrandField {
         slack: 1.015 + random() * 0.05,
         delay: random() * 0.3,
         radius: MAIN_RADII[i],
-        root: 0.07 + central * 0.12,
+        root: 0.1 + central * 0.13,
         bundle: MAIN_BUNDLES[i],
         grip: MAIN_GRIPS[i],
       });
