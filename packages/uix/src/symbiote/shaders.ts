@@ -366,18 +366,20 @@ void main() {
                       flow(hq + vec2(0.0, 0.02)) - flow(hq - vec2(0.0, 0.02))) / 0.04;
     vec3 hn = normalize(vec3(-slide * 0.075, 1.0));
     light += 0.50 * pow(max(dot(hn, normalize(vec3(-0.42, -0.62, 0.66))), 0.0), 20.0) * smoothstep(0.55, 0.95, edge);
-    ink = mix(ink, vec3(light, light * 0.97, light * 1.03), wet);
+    light += uNight * 0.42 * band(0.50, 0.80, 0.12, edge);
+    ink = mix(ink, vec3(light, light * 0.97, light * 1.06), wet);
     over(color, ink, glove.a * uHandOn);
     word *= 1.0 - glove.a * uHandOn;
 
     // Strands still run across the front of the fingers.
     float front2 = clamp(0.5 - min(strands.x, strands.y) * uDpr, 0.0, 1.0) * smoothstep(-0.02, 0.06, body / H);
-    over(color, vec3(0.030, 0.028, 0.034), front2);
+    over(color, mix(vec3(0.030, 0.028, 0.034), gooColor, uNight), front2);
 
     // The cuff is the last thing to go under.
     vec3 trim = cuff.rgb / max(cuff.a, 1e-3);
     float drown = smoothstep(0.0, 0.22, uCoat * 1.25 - 0.80 - 0.18 * noise(art * vec2(0.045, 0.030) + 11.0));
     float ridge = 0.030 + 0.045 * trim.r;
+    ridge += uNight * 0.36 * band(0.45, 0.75, 0.12, textureLod(uHand, left + vec2(0.5, 0.0), 3.2).a);
     over(color, mix(trim, vec3(ridge, ridge * 0.97, ridge * 1.03), drown), cuff.a * uHandOn);
   }
 
