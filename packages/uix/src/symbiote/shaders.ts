@@ -5,23 +5,24 @@
  */
 export const FIELD_VERTEX = `#version 300 es
 in vec4 a;
+in float aPast;
 uniform vec2 uCenter;
 uniform vec2 uSize;
-out vec2 v;
+out vec3 v;
 void main() {
   vec2 p = (a.xy + uCenter) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
-  v = a.zw;
+  v = vec3(a.zw, aPast);
 }`;
 
 export const FIELD_FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 v;
+in vec3 v;
 uniform float uK;
 uniform float uHair;
 out vec4 o;
 void main() {
-  float d = abs(v.x) - v.y;
+  float d = length(v.xz) - v.y;
   // Red is summed for the smooth union. Alpha keeps the nearest hair, unblended.
   float f = exp(-uK * max(d, -7.0 / uK));
   o = vec4(f * (1.0 - uHair), 0.0, 0.0, f * uHair);

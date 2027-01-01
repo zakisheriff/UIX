@@ -24,7 +24,7 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
   // Blending into half floats needs one of these.
   if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return null;
 
-  const fieldPass = createProgram(gl, FIELD_VERTEX, FIELD_FRAGMENT, ["a"]);
+  const fieldPass = createProgram(gl, FIELD_VERTEX, FIELD_FRAGMENT, ["a", "aPast"]);
   const maskPass = createProgram(gl, FULLSCREEN_VERTEX, MASK_FRAGMENT);
   const blurPass = createProgram(gl, FULLSCREEN_VERTEX, BLUR_FRAGMENT);
   const composePass = createProgram(gl, FULLSCREEN_VERTEX, COMPOSE_FRAGMENT);
@@ -41,6 +41,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 4, gl.FLOAT, false, STRIDE * 4, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 1, gl.FLOAT, false, STRIDE * 4, 16);
 
   const upload = (texture: WebGLTexture, source: HTMLCanvasElement, mipmaps: boolean) => {
     gl.bindTexture(gl.TEXTURE_2D, texture);

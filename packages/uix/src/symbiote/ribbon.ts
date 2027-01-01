@@ -3,8 +3,8 @@ import { POINTS, type StrandField } from "./strands";
 
 const SUB = 4;
 const SAMPLES = (POINTS - 1) * SUB + 1;
-/** x, y, signed lateral distance, radius */
-export const STRIDE = 4;
+/** x, y, signed lateral distance, radius, distance past the end of the ribbon */
+export const STRIDE = 5;
 
 /**
  * Turns strands into ribbons wide enough to hold the falloff of their distance
@@ -19,7 +19,7 @@ export class RibbonMesh {
   private ys = new Float32Array(SAMPLES);
 
   build(field: StrandField, H: number, pad: number, flat: number) {
-    const size = (field.strands.length + 1) * (SAMPLES * 2 + 2) * STRIDE;
+    const size = (field.strands.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
     this.count = 0;
     this.hairStart = 0;
@@ -105,19 +105,31 @@ export class RibbonMesh {
       const ny = tx / l;
       const r = radius(i / (SAMPLES - 1));
       const w = r + pad;
-      if (i === 0) this.push(xs[i] + nx * w, ys[i] + ny * w, w, r);
-      this.push(xs[i] + nx * w, ys[i] + ny * w, w, r);
-      this.push(xs[i] - nx * w, ys[i] - ny * w, -w, r);
-      if (i === SAMPLES - 1) this.push(xs[i] - nx * w, ys[i] - ny * w, -w, r);
+      const cx = (tx / l) * w;
+      const cy = (ty / l) * w;
+      // Extra quad at each end, so the ribbon finishes in a round cap.
+      if (i === 0) {
+        this.push(xs[i] - cx + nx * w, ys[i] - cy + ny * w, w, r, w);
+        this.push(xs[i] - cx + nx * w, ys[i] - cy + ny * w, w, r, w);
+        this.push(xs[i] - cx - nx * w, ys[i] - cy - ny * w, -w, r, w);
+      }
+      this.push(xs[i] + nx * w, ys[i] + ny * w, w, r, 0);
+      this.push(xs[i] - nx * w, ys[i] - ny * w, -w, r, 0);
+      if (i === SAMPLES - 1) {
+        this.push(xs[i] + cx + nx * w, ys[i] + cy + ny * w, w, r, w);
+        this.push(xs[i] + cx - nx * w, ys[i] + cy - ny * w, -w, r, w);
+        this.push(xs[i] + cx - nx * w, ys[i] + cy - ny * w, -w, r, w);
+      }
     }
   }
 
-  private push(x: number, y: number, side: number, radius: number) {
+  private push(x: number, y: number, side: number, radius: number, past: number) {
     const o = this.count * STRIDE;
     this.data[o] = x;
     this.data[o + 1] = y;
     this.data[o + 2] = side;
     this.data[o + 3] = radius;
+    this.data[o + 4] = past;
     this.count++;
   }
 }
