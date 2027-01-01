@@ -29,7 +29,7 @@ export interface Strand {
 const MAIN_OFFSETS = [-1, -0.74, -0.42, -0.14, 0.1, 0.34, 0.66, 0.84, 1];
 const MAIN_BUNDLES = [0, 0, 0, 1, 1, 1, 2, 2, 2];
 const MAIN_GRIPS = [1, 1, 0, 0, 2, 2, 4, 5, 5];
-const MAIN_RADII = [0.02, 0.011, 0.015, 0.019, 0.022, 0.013, 0.012, 0.018, 0.014];
+const MAIN_RADII = [0.02, 0.011, 0.015, 0.014, 0.017, 0.012, 0.011, 0.016, 0.013];
 const HAIRS = 15;
 
 /** Verlet ropes pinned between the pill and the glove. Sizes are in button heights. */
