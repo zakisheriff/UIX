@@ -173,7 +173,7 @@ vec3 nightWall(vec2 p) {
 }
 
 /** The room a tile sees by day: cream wall behind, dark horizon, bright windows ahead. */
-vec3 room(vec3 r, float pick) {
+vec3 room(vec3 r, float ahead, float pick) {
   vec3 wall = mix(vec3(0.60, 0.585, 0.55), vec3(0.79, 0.775, 0.735), pick);
   vec2 d = r.xy;
   float len = length(d);
@@ -185,15 +185,16 @@ vec3 room(vec3 r, float pick) {
   float window = smoothstep(0.60, 0.655, w) * (1.0 - smoothstep(0.72, 0.92, len));
   vec3 glass = mix(vec3(0.70, 0.95, 0.94), vec3(1.0, 1.0, 0.985), smoothstep(0.35, 0.60, noise(d * 6.0 + 17.0)));
   dim = mix(dim, glass, window);
-  return mix(wall, dim, smoothstep(-0.10, 0.02, r.z));
+  return mix(wall, dim, smoothstep(-0.03, 0.0, ahead));
 }
 
 vec3 dayBall(vec3 n, Tile t, float grout) {
   vec2 j = (hash2(t.id) - 0.5) * 0.17;
   vec3 m = normalize(t.n + t.e * j.x + t.s * j.y);
+  float flatZ = 2.0 * m.z * m.z - 1.0;
   // Tiles are very slightly bowed, so reflections slide across each face.
   m = normalize(m + (t.e * t.uv.x * t.size.x + t.s * t.uv.y * t.size.y) * 0.34);
-  vec3 c = room(reflect(vec3(0.0, 0.0, -1.0), m), hash(t.id + 2.0));
+  vec3 c = room(reflect(vec3(0.0, 0.0, -1.0), m), flatZ, hash(t.id + 2.0));
   c = mix(c, vec3(0.235, 0.215, 0.195), grout * 0.90);
   c *= mix(0.66, 1.0, smoothstep(0.0, 0.42, n.z));
   return c * (1.0 - 0.10 * smoothstep(0.0, 1.0, n.x * 0.6 + n.y * 0.7));
