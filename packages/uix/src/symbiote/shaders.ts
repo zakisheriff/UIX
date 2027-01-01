@@ -371,7 +371,9 @@ void main() {
   if (held > 0.0) {
     vec2 n = vec2(grabAt(c + ivec2(1, 0)) - grabAt(c - ivec2(1, 0)),
                   grabAt(c - ivec2(0, 1)) - grabAt(c + ivec2(0, 1)));
-    n /= max(length(n), 1e-4);
+    // Left short along the crest, where the two sides cancel, so it shades flat there.
+    n *= uDpr * 0.5;
+    n /= max(length(n), 1.0);
     float e = -hold / H;
     vec3 m = normalize(vec3(n * mix(1.25, 0.15, smoothstep(0.0, 0.032, e)), 0.75));
     float key = pow(max(dot(m, normalize(vec3(-0.45, -0.62, 0.64))), 0.0), 9.0);

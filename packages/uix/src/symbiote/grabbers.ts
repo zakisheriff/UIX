@@ -34,12 +34,12 @@ export class Grabbers {
         from: 0.46 + random() * 0.5,
         // Past the middle, so each one wraps over the hand to the far side.
         toX: finger ? 0.01 - Math.cos(angle) * 0.07 : 0.1 - Math.cos(angle) * (0.15 + random() * 0.09),
-        toY: finger ? 0.08 + random() * 0.14 : 0.42 - Math.sin(angle) * (0.14 + random() * 0.12),
+        toY: finger ? 0.08 + random() * 0.14 : 0.50 - Math.sin(angle) * (0.18 + random() * 0.14),
         delay: random() * 0.45,
         bend: (random() < 0.5 ? -1 : 1) * (0.16 + random() * 0.26),
         phase: random() * Math.PI * 2,
         speed: 1.1 + random() * 1.3,
-        radius: 0.017 + random() * 0.021,
+        radius: 0.021 + random() * 0.024,
       });
     }
   }
@@ -50,7 +50,7 @@ export class Grabbers {
     const H = pill.radius * 2;
     const unit = H / HAND.unitsPerHeight;
     const palmX = field.tipX + 90 * unit;
-    const palmY = field.tipY + 330 * unit;
+    const palmY = field.tipY + 390 * unit;
     let x0 = palmX + Math.cos(g.angle) * g.from * H;
     let y0 = palmY + Math.sin(g.angle) * g.from * H;
     // Below the button there is no goo to start from, so those leave its edge.
