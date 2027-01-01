@@ -18,7 +18,7 @@ export class RibbonMesh {
   private xs = new Float32Array(SAMPLES);
   private ys = new Float32Array(SAMPLES);
 
-  build(field: StrandField, H: number, pad: number) {
+  build(field: StrandField, H: number, pad: number, flat: number) {
     const size = (field.strands.length + 1) * (SAMPLES * 2 + 2) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
     this.count = 0;
@@ -26,11 +26,12 @@ export class RibbonMesh {
     const tension = 1 / (1 + field.stretch * 0.16);
     const grown = Math.min(1, field.attach * 1.6);
 
-    this.membrane(field, H, pad, grown);
+    this.membrane(field, H, pad, grown, flat);
     for (const s of field.strands) {
       const span = s.rest * (POINTS - 1);
       if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
       this.sample(s.p, s.kinks, s.kind === "hair" ? Math.min(0.035 * H, span * 0.03) : 0);
+      if (s.kind === "main") this.relax(6);
       this.emit(pad, (t) => {
         if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
         const along = (t * span) / H;
@@ -42,7 +43,7 @@ export class RibbonMesh {
   }
 
   /** The web of skin that leans out of the pill towards the glove. */
-  private membrane(field: StrandField, H: number, pad: number, grown: number) {
+  private membrane(field: StrandField, H: number, pad: number, grown: number, flat: number) {
     const centre = field.strands[4].p;
     const length = Math.min(0.8, field.stretch * 0.6) * H;
     const dx = centre[8] - centre[0];
@@ -53,7 +54,7 @@ export class RibbonMesh {
       this.xs[i] = centre[0] + (dx / d) * t * length;
       this.ys[i] = centre[1] + (dy / d) * t * length;
     }
-    this.emit(pad, (t) => smoothstep(-0.05, 0.16, t) * lerp(0.64, 0.01, Math.pow(t, 0.6)) * H * grown * Math.min(1, field.stretch * 2));
+    this.emit(pad, (t) => smoothstep(-0.05, 0.16, t) * lerp(lerp(0.4, 0.64, flat), 0.01, Math.pow(t, 0.6)) * H * grown * Math.min(1, field.stretch * 2));
   }
 
   private sample(p: Float32Array, kinks: Float32Array, rough: number) {
@@ -75,6 +76,19 @@ export class RibbonMesh {
         const r = rough * pin * lerp(kinks[i], kinks[i + 1], t);
         this.xs[j] = p[a] * w0 + p[b] * w1 + p[c] * w2 + p[d] * w3 + r;
         this.ys[j] = p[a + 1] * w0 + p[b + 1] * w1 + p[c + 1] * w2 + p[d + 1] * w3 - r * 0.6;
+      }
+    }
+  }
+
+  private relax(passes: number) {
+    for (const a of [this.xs, this.ys]) {
+      for (let n = 0; n < passes; n++) {
+        let before = a[0];
+        for (let i = 1; i < SAMPLES - 1; i++) {
+          const here = a[i];
+          a[i] = here * 0.5 + (before + a[i + 1]) * 0.25;
+          before = here;
+        }
       }
     }
   }
