@@ -19,18 +19,14 @@ export function drawFace() {
     white.addColorStop(1, "#ffffff");
     g.fillStyle = white;
     g.beginPath();
-    g.moveTo(92, 470);
-    g.bezierCurveTo(120, 330, 300, 190, 655, 70);
-    g.quadraticCurveTo(590, 150, 570, 196);
-    g.quadraticCurveTo(630, 190, 690, 168);
-    g.quadraticCurveTo(620, 240, 575, 282);
-    g.quadraticCurveTo(620, 286, 662, 276);
-    g.quadraticCurveTo(570, 380, 470, 424);
-    g.quadraticCurveTo(478, 448, 496, 470);
-    g.quadraticCurveTo(410, 470, 360, 452);
-    g.quadraticCurveTo(350, 476, 352, 500);
-    g.quadraticCurveTo(290, 462, 250, 448);
-    g.quadraticCurveTo(160, 440, 92, 470);
+    g.moveTo(96, 452);
+    g.bezierCurveTo(110, 330, 300, 170, 668, 92);
+    g.quadraticCurveTo(612, 158, 590, 214);
+    g.quadraticCurveTo(622, 218, 664, 208);
+    g.quadraticCurveTo(604, 292, 536, 344);
+    g.quadraticCurveTo(552, 360, 580, 368);
+    g.bezierCurveTo(480, 450, 330, 492, 214, 484);
+    g.quadraticCurveTo(140, 478, 96, 452);
     g.fill();
     g.restore();
   }
@@ -87,8 +83,10 @@ export function drawFace() {
       const tipX = base.x + lean;
       const tipY = base.y + dir * long;
       const ivory = g.createLinearGradient(0, base.y, 0, tipY);
-      ivory.addColorStop(0, "#8d8677");
-      ivory.addColorStop(0.3, "#e9e4d6");
+      // The roots disappear into the goo.
+      ivory.addColorStop(0, "#08070a");
+      ivory.addColorStop(0.16, "#5d564c");
+      ivory.addColorStop(0.42, "#e4dece");
       ivory.addColorStop(1, "#fffdf6");
       g.fillStyle = ivory;
       g.beginPath();

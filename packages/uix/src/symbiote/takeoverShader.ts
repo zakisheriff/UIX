@@ -51,8 +51,10 @@ float arrival(vec2 p) {
   a += 0.022 * sin(L * 4.2 + uTime * 0.35) + 0.010 * sin(L * 10.0 - uTime * 0.5);
   L += 0.07 * sin(turn * 3.0 + uTime * 0.3) + 0.035 * sin(turn * 7.0 - L * 3.0);
   float lead = 0.045 * sin(turn * 2.0 + 1.3) + 0.045 * sin(turn * 5.0 + 4.0);
-  return d / uFar + lead + 0.31 * web(vec2(a * 15.0, L * 1.35), 15.0, 0.55)
-                         + 0.13 * web(vec2(a * 38.0 + 3.0, L * 3.4 + 9.0), 38.0, 0.8);
+  // A solid heart first, then the veins race off ahead of it.
+  float loose = mix(0.25, 1.0, smoothstep(0.0, 0.26, d / uFar));
+  return d / uFar + loose * (lead + 0.31 * web(vec2(a * 15.0, L * 1.35), 15.0, 0.55)
+                         + 0.13 * web(vec2(a * 38.0 + 3.0, L * 3.4 + 9.0), 38.0, 0.8));
 }
 
 float flow(vec2 q) {
@@ -96,7 +98,7 @@ void main() {
   float cover = clamp(0.5 - d * uScale, 0.0, 1.0);
 
   // Soft shadow running ahead of the edge.
-  float shade = 0.30 * exp(-max(d, 0.0) / 13.0);
+  float shade = 0.26 * exp(-max(d, 0.0) / 10.0) * smoothstep(0.035, 0.0, gap);
 
   float unit = min(uSize.x, uSize.y);
   vec2 q = s / max(unit, 560.0) * 2.1;
@@ -105,7 +107,7 @@ void main() {
 
   // Thick rounded edge while it moves, raised veins once it has settled.
   float deep = max(-gap, 0.0);
-  vec2 tilt = g * (uFar * 0.9 * exp(-deep * 15.0) + min(length(p), 900.0) * 0.20) + fold * 0.050;
+  vec2 tilt = g * (uFar * 0.9 * exp(-deep * 15.0) + min(length(p), 900.0) * 0.20 * smoothstep(0.0, 0.34 * uFar, length(p))) + fold * 0.050;
   tilt /= sqrt(1.0 + 0.55 * dot(tilt, tilt));
 
   // The face pushes up from underneath.
@@ -136,7 +138,9 @@ void main() {
   if (awake > 0.0) {
     c *= 1.0 - 0.55 * wide;
     vec4 ink = faceAt(uv, max(0.0, -log2(uFaceAt.z * uScale)));
-    c = c * (1.0 - ink.a) + ink.rgb;
+    // Shaded like something wet and rounded, not a flat cut-out.
+    float lip = smoothstep(0.35, 1.0, faceAt(uv, 4.5).a);
+    c = c * (1.0 - ink.a) + ink.rgb * mix(0.42, 1.0, lip);
   }
   float alpha = max(cover, shade);
   o = vec4(c * cover, alpha);
