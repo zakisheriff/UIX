@@ -152,6 +152,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1f(composePass.u("uCoat"), strands.coat);
       gl.uniform4f(composePass.u("uGlove"), HAND.width, HAND.height, HAND.hotspot[0], HAND.hotspot[1]);
       gl.uniform1f(composePass.u("uGloveScale"), H / HAND.unitsPerHeight);
+      const texels = (0.64 * HAND.unitsPerHeight) / (H * f.dpr);
+      gl.uniform1f(composePass.u("uGloveLod"), Math.max(0, Math.log2(texels)));
       triangle();
     },
   };
