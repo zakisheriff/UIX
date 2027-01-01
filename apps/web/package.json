@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "wrangler dev",
     "deploy": "wrangler deploy",
+    "stats": "wrangler d1 execute uix-stats --remote --command \"SELECT day, event, total FROM daily ORDER BY day DESC, event\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

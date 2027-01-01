@@ -16,7 +16,7 @@ export default function Page() {
         <div className="intro">
           <div className="install">
             <code>{INSTALL}</code>
-            <CopyButton value={INSTALL} variant="filled" size="sm">Copy</CopyButton>
+            <CopyButton value={INSTALL} event="copy-install" variant="filled" size="sm">Copy</CopyButton>
           </div>
         </div>
         <article>
@@ -26,7 +26,7 @@ export default function Page() {
               <h1 className="name">Symbiote Button</h1>
               <p className="category">Buttons</p>
             </div>
-            <CopyButton value={SYMBIOTE_PROMPT}>Copy for AI</CopyButton>
+            <CopyButton value={SYMBIOTE_PROMPT} event="copy-ai">Copy for AI</CopyButton>
           </div>
         </article>
       </main>

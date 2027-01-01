@@ -1,10 +1,16 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "uix",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "uix.theatom.lk", "custom_domain": true }],
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "404-page"
-  }
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "uix-stats", "database_id": "5c4d2f51-eb0b-4a56-a962-0348545e119c" }
+  ]
 }
