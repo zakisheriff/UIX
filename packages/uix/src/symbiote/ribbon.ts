@@ -1,0 +1,105 @@
+import { lerp } from "../math/scalar";
+import { POINTS, type StrandField } from "./strands";
+
+const SUB = 4;
+const SAMPLES = (POINTS - 1) * SUB + 1;
+/** x, y, signed lateral distance, radius */
+export const STRIDE = 4;
+
+/**
+ * Turns strands into ribbons wide enough to hold the falloff of their distance
+ * field. Written into one buffer and joined with degenerate triangles.
+ */
+export class RibbonMesh {
+  data = new Float32Array(0);
+  count = 0;
+  private xs = new Float32Array(SAMPLES);
+  private ys = new Float32Array(SAMPLES);
+
+  build(field: StrandField, H: number, pad: number) {
+    const size = (field.strands.length + 1) * (SAMPLES * 2 + 2) * STRIDE;
+    if (this.data.length < size) this.data = new Float32Array(size);
+    this.count = 0;
+    const tension = 1 / (1 + field.stretch * 0.16);
+    const grown = Math.min(1, field.attach * 1.6);
+
+    for (const s of field.strands) {
+      this.sample(s.p, s.kinks, s.kind === "hair" ? 0.035 * H : 0);
+      const span = s.rest * (POINTS - 1);
+      this.emit(pad, (t) => {
+        if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
+        const along = (t * span) / H;
+        const foot = s.root * Math.exp(-along / 0.24);
+        const grip = 0.016 * Math.exp(-((1 - t) * span) / H / 0.12);
+        return (foot + s.radius * tension + grip) * H * grown;
+      });
+    }
+    this.membrane(field, H, pad, grown);
+  }
+
+  /** The web of skin that leans out of the pill towards the glove. */
+  private membrane(field: StrandField, H: number, pad: number, grown: number) {
+    const centre = field.strands[4].p;
+    const length = Math.min(0.62, field.stretch * 0.55) * H;
+    const dx = centre[8] - centre[0];
+    const dy = centre[9] - centre[1];
+    const d = Math.hypot(dx, dy) || 1;
+    for (let i = 0; i < SAMPLES; i++) {
+      const t = i / (SAMPLES - 1);
+      this.xs[i] = centre[0] + (dx / d) * t * length;
+      this.ys[i] = centre[1] + (dy / d) * t * length;
+    }
+    this.emit(pad, (t) => lerp(0.36, 0.015, Math.pow(t, 0.72)) * H * grown * Math.min(1, field.stretch * 2));
+  }
+
+  private sample(p: Float32Array, kinks: Float32Array, rough: number) {
+    for (let i = 0; i < POINTS - 1; i++) {
+      const a = Math.max(0, i - 1) * 2;
+      const b = i * 2;
+      const c = b + 2;
+      const d = Math.min(POINTS - 1, i + 2) * 2;
+      for (let k = 0; k < SUB + (i === POINTS - 2 ? 1 : 0); k++) {
+        const t = k / SUB;
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const w0 = -0.5 * t3 + t2 - 0.5 * t;
+        const w1 = 1.5 * t3 - 2.5 * t2 + 1;
+        const w2 = -1.5 * t3 + 2 * t2 + 0.5 * t;
+        const w3 = 0.5 * t3 - 0.5 * t2;
+        const j = i * SUB + k;
+        const pin = Math.sin((j / (SAMPLES - 1)) * Math.PI);
+        const r = rough * pin * lerp(kinks[i], kinks[i + 1], t);
+        this.xs[j] = p[a] * w0 + p[b] * w1 + p[c] * w2 + p[d] * w3 + r;
+        this.ys[j] = p[a + 1] * w0 + p[b + 1] * w1 + p[c + 1] * w2 + p[d + 1] * w3 - r * 0.6;
+      }
+    }
+  }
+
+  private emit(pad: number, radius: (t: number) => number) {
+    const { xs, ys } = this;
+    for (let i = 0; i < SAMPLES; i++) {
+      const a = Math.max(0, i - 1);
+      const b = Math.min(SAMPLES - 1, i + 1);
+      const tx = xs[b] - xs[a];
+      const ty = ys[b] - ys[a];
+      const l = Math.hypot(tx, ty) || 1;
+      const nx = -ty / l;
+      const ny = tx / l;
+      const r = radius(i / (SAMPLES - 1));
+      const w = r + pad;
+      if (i === 0) this.push(xs[i] + nx * w, ys[i] + ny * w, w, r);
+      this.push(xs[i] + nx * w, ys[i] + ny * w, w, r);
+      this.push(xs[i] - nx * w, ys[i] - ny * w, -w, r);
+      if (i === SAMPLES - 1) this.push(xs[i] - nx * w, ys[i] - ny * w, -w, r);
+    }
+  }
+
+  private push(x: number, y: number, side: number, radius: number) {
+    const o = this.count * STRIDE;
+    this.data[o] = x;
+    this.data[o + 1] = y;
+    this.data[o + 2] = side;
+    this.data[o + 3] = radius;
+    this.count++;
+  }
+}
