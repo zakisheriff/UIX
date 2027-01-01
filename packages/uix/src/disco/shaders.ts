@@ -142,11 +142,11 @@ vec3 dayWall(vec2 p) {
   float along = clamp(dot(q, dir), 0.0, 128.0);
   float blur = 9.0 + along * 0.36;
   float body = length(q - dir * along) - (R - along * 0.10);
-  float cast = 1.0 - smoothstep(-blur, blur, body);
-  c = mix(c, c * vec3(0.415, 0.440, 0.462), cast * 0.96);
+  float fallen = 1.0 - smoothstep(-blur, blur, body);
+  c = mix(c, c * vec3(0.415, 0.440, 0.462), fallen * 0.96);
 
   float s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.5);
-  float lifted = mix(1.0, 1.6, max(inside * shade, cast * 0.5));
+  float lifted = mix(1.0, 1.6, max(inside * shade, fallen * 0.5));
   c += vec3(0.105, 0.092, 0.060) * s * lifted;
   return c;
 }

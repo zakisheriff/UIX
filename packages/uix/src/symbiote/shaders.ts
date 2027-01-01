@@ -212,9 +212,9 @@ void main() {
   bool inGlove = uHandOn > 0.0 && all(greaterThan(g, vec2(0.0))) && all(lessThan(g, vec2(1.0)));
   vec2 gs = (art - vec2(38.0, 58.0)) / uGlove.xy;
   if (uHandOn > 0.0 && all(greaterThan(gs, vec2(0.0))) && all(lessThan(gs, vec2(1.0)))) {
-    float cast = max(textureLod(uHand, vec2(gs.x * 0.5, gs.y), 1.5).a,
+    float fallen = max(textureLod(uHand, vec2(gs.x * 0.5, gs.y), 1.5).a,
                      textureLod(uHand, vec2(gs.x * 0.5 + 0.5, gs.y), 1.5).a);
-    over(color, vec3(0.35, 0.34, 0.37), cast * 0.30 * uHandOn);
+    over(color, vec3(0.35, 0.34, 0.37), fallen * 0.30 * uHandOn);
   }
 
   over(color, gooColor, goo);
