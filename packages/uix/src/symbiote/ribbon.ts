@@ -1,4 +1,4 @@
-import { lerp } from "../math/scalar";
+import { lerp, smoothstep } from "../math/scalar";
 import { POINTS, type StrandField } from "./strands";
 
 const SUB = 4;
@@ -34,7 +34,7 @@ export class RibbonMesh {
       this.emit(pad, (t) => {
         if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
         const along = (t * span) / H;
-        const foot = s.root * Math.exp(-along / 0.24);
+        const foot = s.root * Math.exp(-along / 0.3) * smoothstep(-0.02, 0.2, along);
         const grip = 0.016 * Math.exp(-((1 - t) * span) / H / 0.12);
         return (foot + s.radius * tension + grip) * H * grown;
       });
