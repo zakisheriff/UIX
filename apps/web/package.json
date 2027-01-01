@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@zakisheriff/liquid-glass": "^5.0.1",
     "@zakisheriff/uix": "*",
     "next": "^16.5.3",
     "react": "^19.3.1",
