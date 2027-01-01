@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "npm run build -w @zakisheriff/uix && npm run dev -w web",
     "build": "npm run build -w @zakisheriff/uix && npm run build -w web",
+    "deploy": "npm run build && npm run deploy -w web",
     "typecheck": "npm run typecheck --workspaces"
   }
 }

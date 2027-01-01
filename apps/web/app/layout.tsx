@@ -4,6 +4,7 @@ import "@zakisheriff/liquid-glass/styles.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://uix.theatom.lk"),
   title: "UIX",
   description: "React components that behave like real materials.",
 };
