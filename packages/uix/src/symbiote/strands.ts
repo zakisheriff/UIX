@@ -28,7 +28,7 @@ export interface Strand {
 
 const MAIN_OFFSETS = [-1, -0.74, -0.42, -0.14, 0.1, 0.34, 0.66, 0.84, 1];
 const MAIN_BUNDLES = [0, 0, 0, 1, 1, 1, 2, 2, 2];
-const MAIN_GRIPS = [1, 1, 0, 3, 0, 2, 2, 4, 6];
+const MAIN_GRIPS = [1, 1, 0, 0, 2, 2, 4, 5, 5];
 const MAIN_RADII = [0.02, 0.011, 0.015, 0.019, 0.022, 0.013, 0.012, 0.018, 0.014];
 const HAIRS = 15;
 
@@ -224,7 +224,8 @@ export class StrandField {
           mx += s.p[i * 2] / group.length;
           my += s.p[i * 2 + 1] / group.length;
         }
-        const pull = 0.022 * smoothstep(0.25, 0.7, i / (POINTS - 1));
+        const t = i / (POINTS - 1);
+        const pull = 0.03 * smoothstep(0.25, 0.6, t) * smoothstep(1, 0.75, t);
         for (const s of group) {
           s.p[i * 2] += (mx - s.p[i * 2]) * pull;
           s.p[i * 2 + 1] += (my - s.p[i * 2 + 1]) * pull;
