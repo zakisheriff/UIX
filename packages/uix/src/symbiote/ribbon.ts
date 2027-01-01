@@ -1,5 +1,7 @@
 import { lerp, smoothstep } from "../math/scalar";
+import type { Pill } from "../math/pill";
 import { POINTS, type StrandField } from "./strands";
+import { Tendrils } from "./tendrils";
 
 const SUB = 4;
 /** Hairs are not blended with their neighbours, so they only need room for antialiasing. */
@@ -17,21 +19,39 @@ export class RibbonMesh {
   count = 0;
   /** First vertex of the hairs, which are drawn after everything else. */
   hairStart = 0;
+  private tendrils = new Tendrils();
   private xs = new Float32Array(SAMPLES);
   private ys = new Float32Array(SAMPLES);
 
-  build(field: StrandField, H: number, pad: number, flat: number) {
-    const size = (field.strands.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
+  build(field: StrandField, pill: Pill, time: number, pad: number) {
+    const H = pill.radius * 2;
+    const size = (field.strands.length + this.tendrils.list.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
     this.count = 0;
     this.hairStart = 0;
+
+    // The body stays busy on its own, and calms down while it holds the glove.
+    const calm = 1 - 0.8 * smoothstep(0.1, 0.9, field.stretch * field.attach);
+    for (const t of this.tendrils.list) {
+      const radius = this.tendrils.shape(t, time, pill, calm, this.xs, this.ys);
+      if (radius) this.emit(pad, radius);
+    }
+    this.hairStart = this.count;
+    if (field.attach <= 0) return;
+
+    const normal = pill.at(field.anchor).ny;
+    const flat = normal * normal * normal * normal;
     const tension = 1 / (1 + field.stretch * 0.16);
     const grown = Math.min(1, field.attach * 1.6);
 
     this.membrane(field, H, pad, grown, flat);
+    let hairs = false;
     for (const s of field.strands) {
       const span = s.rest * (POINTS - 1);
-      if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
+      if (s.kind === "hair" && !hairs) {
+        hairs = true;
+        this.hairStart = this.count;
+      }
       this.sample(s.p, s.kinks, s.kind === "hair" ? Math.min(0.035 * H, span * 0.03) : 0);
       if (s.kind === "main") {
         const last = (POINTS - 1) * 2;
