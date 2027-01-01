@@ -18,7 +18,7 @@ export function Card({ name, category, code, children }: Props) {
           <h2 className={styles.name}>{name}</h2>
           <p className={styles.category}>{category}</p>
         </div>
-        <CopyButton value={code}>Code</CopyButton>
+        <CopyButton value={code}>Copy code</CopyButton>
       </div>
     </article>
   );
