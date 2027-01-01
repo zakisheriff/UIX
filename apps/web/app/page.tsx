@@ -1,14 +1,9 @@
 import { GlassButton } from "@zakisheriff/liquid-glass";
 import { CopyButton } from "../components/CopyButton";
 import { SymbioteDemo } from "../components/SymbioteDemo";
+import { SYMBIOTE_PROMPT } from "./prompt";
 
 const INSTALL = "npm install @zakisheriff/uix";
-
-const SYMBIOTE = `import { SymbioteButton } from "@zakisheriff/uix";
-
-<div style={{ position: "relative", height: 480, display: "grid", placeItems: "center" }}>
-  <SymbioteButton hoverLabel="tap me" againLabel="come tap again" spread>come near me</SymbioteButton>
-</div>`;
 
 export default function Page() {
   return (
@@ -31,7 +26,7 @@ export default function Page() {
               <h1 className="name">Symbiote Button</h1>
               <p className="category">Buttons</p>
             </div>
-            <CopyButton value={SYMBIOTE}>Copy code</CopyButton>
+            <CopyButton value={SYMBIOTE_PROMPT}>Copy for AI</CopyButton>
           </div>
         </article>
       </main>
