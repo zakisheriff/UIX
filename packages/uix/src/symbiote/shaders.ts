@@ -19,14 +19,14 @@ export const FIELD_FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 v;
 uniform float uK;
-uniform float uLayer;   // 0 strands, 1 hairs, 2 limbs
+uniform float uLayer;   // 0 strands, 1 hairs, 2 limbs, 3 strands over the glove
 out vec4 o;
 void main() {
   float d = length(v.xz) - v.y;
   // Red is summed for the smooth union. Green and alpha keep the nearest limb
   // and hair, so a tight bend never adds to itself.
   float f = exp(-uK * max(d, -7.0 / uK));
-  o = uLayer > 1.5 ? vec4(0.0, f, 0.0, 0.0) : uLayer > 0.5 ? vec4(0.0, 0.0, 0.0, f) : vec4(f, 0.0, 0.0, 0.0);
+  o = uLayer > 2.5 ? vec4(0.0, 0.0, f, 0.0) : uLayer > 1.5 ? vec4(0.0, f, 0.0, 0.0) : uLayer > 0.5 ? vec4(0.0, 0.0, 0.0, f) : vec4(f, 0.0, 0.0, 0.0);
 }`;
 
 const SHAPE = `
@@ -64,6 +64,10 @@ vec2 strandsAt(ivec2 c) {
   vec4 f = texelFetch(uField, clamp(c, ivec2(0), textureSize(uField, 0) - 1), 0);
   return -log(max(vec2(f.r + f.g, f.a), vec2(1e-6))) / uK;
 }
+/** Distance to the strands that run over the glove. */
+float grabAt(ivec2 c) {
+  return -log(max(texelFetch(uField, clamp(c, ivec2(0), textureSize(uField, 0) - 1), 0).b, 1e-6)) / uK;
+}
 float smoothUnion(float a, float b) {
   float m = min(a, b);
   return m - log(exp(-uK * (a - m)) + exp(-uK * (b - m))) / uK;
@@ -86,7 +90,8 @@ out vec4 o;
 void main() {
   vec2 uv = gl_FragCoord.xy / uTarget;
   vec2 p = vec2(uv.x, 1.0 - uv.y) * uSize - uCenter;
-  float d = unite(strandsAt(ivec2(uv * vec2(textureSize(uField, 0)))), pill(p));
+  ivec2 c = ivec2(uv * vec2(textureSize(uField, 0)));
+  float d = min(unite(strandsAt(c), pill(p)), grabAt(c));
   o = vec4(clamp(0.5 - d * 0.5, 0.0, 1.0));
 }`;
 
@@ -342,9 +347,9 @@ void main() {
     vec2 s2 = (art - vec2(330.0, 470.0)) / vec2(36.0, 48.0);
     light += 0.10 * exp(-dot(s1, s1)) + 0.15 * exp(-dot(s2, s2));
     // A wet edge, so a black glove still reads against the black body.
-    float edge = textureLod(uHand, left, 2.0).a;
+    float edge = textureLod(uHand, left, 3.6).a;
     float facing = clamp(0.55 + 2.2 * (hx * 0.6 + hy * 0.8), 0.0, 1.0);
-    light += 0.42 * band(0.50, 0.86, 0.10, edge) * facing * smoothstep(0.25, -0.05, body / H);
+    light += 0.34 * band(0.62, 0.92, 0.14, edge) * smoothstep(0.75, 1.0, glove.a) * facing * smoothstep(0.25, -0.05, body / H);
     ink = mix(ink, vec3(light, light * 0.97, light * 1.03), wet);
     over(color, ink, glove.a * uHandOn);
 
@@ -353,6 +358,23 @@ void main() {
     over(color, vec3(0.030, 0.028, 0.034), front2);
 
     over(color, cuff.rgb / max(cuff.a, 1e-3), cuff.a * uHandOn);
+  }
+
+  // Wet strands holding the glove. They catch the light, or they would vanish
+  // against a black hand on a black button.
+  float hold = grabAt(c);
+  float held = clamp(0.5 - hold * uDpr, 0.0, 1.0);
+  if (held > 0.0) {
+    vec2 n = vec2(grabAt(c + ivec2(1, 0)) - grabAt(c - ivec2(1, 0)),
+                  grabAt(c - ivec2(0, 1)) - grabAt(c + ivec2(0, 1)));
+    n /= max(length(n), 1e-4);
+    float e = -hold / H;
+    vec3 m = normalize(vec3(n * mix(1.25, 0.15, smoothstep(0.0, 0.032, e)), 0.75));
+    float key = pow(max(dot(m, normalize(vec3(-0.45, -0.62, 0.64))), 0.0), 9.0);
+    float rim = pow(max(dot(m, normalize(vec3(0.62, 0.50, 0.60))), 0.0), 9.0);
+    float v = 0.028 + 0.74 * key + 0.16 * rim;
+    v *= mix(0.12, 1.0, smoothstep(0.0, 0.010, e));
+    over(color, vec3(v * 0.975, v * 0.965, v * 1.03), held);
   }
   o = color;
 }`;

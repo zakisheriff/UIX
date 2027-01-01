@@ -1,6 +1,7 @@
 import { lerp, smoothstep } from "../math/scalar";
 import type { Pill } from "../math/pill";
 import { POINTS, type StrandField } from "./strands";
+import { Grabbers } from "./grabbers";
 import { Tendrils } from "./tendrils";
 
 const SUB = 4;
@@ -21,16 +22,25 @@ export class RibbonMesh {
   strandStart = 0;
   /** First vertex of the hairs, which are drawn after everything else. */
   hairStart = 0;
+  /** First vertex of the limbs. The strands that hold the glove come before them. */
+  limbStart = 0;
+  private grabbers = new Grabbers();
   private tendrils = new Tendrils();
   private xs = new Float32Array(SAMPLES);
   private ys = new Float32Array(SAMPLES);
 
   build(field: StrandField, pill: Pill, time: number, pad: number, room: number) {
     const H = pill.radius * 2;
-    const size = (field.strands.length + this.tendrils.list.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
+    const size = (field.strands.length + this.tendrils.list.length + this.grabbers.list.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
     this.count = 0;
     this.hairStart = 0;
+
+    for (const g of this.grabbers.list) {
+      const radius = this.grabbers.shape(g, time, pill, field, this.xs, this.ys);
+      if (radius) this.emit(pad, radius);
+    }
+    this.limbStart = this.count;
 
     // The body stays busy on its own, and calms down while it holds the glove.
     const calm = 1 - 0.8 * smoothstep(0.1, 0.9, field.stretch * field.attach);

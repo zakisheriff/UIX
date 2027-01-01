@@ -41,6 +41,11 @@ export class StrandField {
   attach = 0;
   /** Goo covering the glove, 0 to 1. */
   coat = 0;
+  /** How firmly the body holds a glove that rests on it, 0 to 1. */
+  grab = 0;
+  /** Fingertip relative to the pill centre, px. */
+  tipX = 0;
+  tipY = 0;
   /** Distance from pill to glove in button heights. */
   stretch = 0;
   anchor = 0;
@@ -119,9 +124,16 @@ export class StrandField {
     const reach = Math.max(0, pill.distance(cx, cy)) / H;
     this.stretch = lerp(this.stretch, held ? reach : 0, approach(held ? 30 : 9, dt));
 
+    const touching = held && pill.distance(x, y) < 0.05 * H;
+    if (held) {
+      this.tipX = x;
+      this.tipY = y;
+    }
+    this.grab = clamp(this.grab + dt * (touching ? 1.7 : -3.2), 0, 1);
+
     // Touching the body soaks the glove at once. Pulled away, goo only creeps up
     // the strands, and what is already there stays.
-    const soaked = reach < 0.12 || pill.distance(x, y) < 0.05 * H;
+    const soaked = reach < 0.12 || touching;
     const wants = held ? Math.max(this.coat, soaked ? 1 : smoothstep(0.12, 0.55, reach)) : 0;
     this.coat += (wants - this.coat) * approach(!held ? 5.5 : soaked ? 4.5 : 1.15, dt);
 
