@@ -1,6 +1,6 @@
 {
   "name": "@zakisheriff/uix",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Physical, tactile React components rendered with WebGL.",
   "license": "MIT",
   "author": "zakisheriff",
