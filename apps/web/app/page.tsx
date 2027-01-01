@@ -31,7 +31,7 @@ export default function Page() {
           </div>
           <div className="install">
             <code>{INSTALL}</code>
-            <CopyButton value={INSTALL}>Copy</CopyButton>
+            <CopyButton value={INSTALL} variant="filled" size="sm">Copy</CopyButton>
           </div>
         </div>
         <div className="grid">
