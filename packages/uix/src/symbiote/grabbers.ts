@@ -24,21 +24,22 @@ export class Grabbers {
 
   constructor() {
     const random = createRandom(41);
-    const count = 15;
+    const count = 14;
     for (let i = 0; i < count; i++) {
       const angle = ((i + random() * 0.6) / count) * Math.PI * 2;
       // Most close over the palm and the cuff, a few go for the finger.
       const finger = i % 5 === 0;
       this.list.push({
         angle,
-        from: 0.5 + random() * 0.55,
-        toX: finger ? 0.01 : 0.12 - Math.cos(angle) * (0.06 + random() * 0.1),
-        toY: finger ? 0.08 + random() * 0.14 : 0.44 - Math.sin(angle) * (0.05 + random() * 0.16),
+        from: 0.46 + random() * 0.5,
+        // Past the middle, so each one wraps over the hand to the far side.
+        toX: finger ? 0.01 - Math.cos(angle) * 0.07 : 0.1 - Math.cos(angle) * (0.15 + random() * 0.09),
+        toY: finger ? 0.08 + random() * 0.14 : 0.42 - Math.sin(angle) * (0.14 + random() * 0.12),
         delay: random() * 0.45,
-        bend: (random() - 0.5) * 0.5,
+        bend: (random() < 0.5 ? -1 : 1) * (0.16 + random() * 0.26),
         phase: random() * Math.PI * 2,
         speed: 1.1 + random() * 1.3,
-        radius: 0.016 + random() * 0.02,
+        radius: 0.017 + random() * 0.021,
       });
     }
   }
@@ -53,10 +54,10 @@ export class Grabbers {
     let x0 = palmX + Math.cos(g.angle) * g.from * H;
     let y0 = palmY + Math.sin(g.angle) * g.from * H;
     // Below the button there is no goo to start from, so those leave its edge.
-    if (pill.distance(x0, y0) > -0.06 * H) {
+    if (pill.distance(x0, y0) > -0.16 * H) {
       const edge = pill.at(pill.nearest(x0, y0));
-      x0 = edge.x - edge.nx * 0.08 * H;
-      y0 = edge.y - edge.ny * 0.08 * H;
+      x0 = edge.x - edge.nx * 0.16 * H;
+      y0 = edge.y - edge.ny * 0.16 * H;
     }
     const x1 = field.tipX + g.toX * H;
     const y1 = field.tipY + g.toY * H;
@@ -75,11 +76,11 @@ export class Grabbers {
       ys[i] = v * v * y0 + 2 * u * v * my + u * u * y1 + (dx / l) * ripple;
     }
     return (t: number) => {
-      const foot = 0.045 * Math.exp(-t / 0.13);
+      // Both ends thin out, so it rises from the surface and sinks into the glove.
+      const ends = Math.pow(Math.sin(Math.PI * clamp(t * 0.96 + 0.02, 0, 1)), 0.55);
       // A lump of goo travels along each strand towards the hand.
-      const gulp = 0.014 * Math.exp(-Math.pow((t - ((time * 0.45 + g.phase) % 1.5)) / 0.09, 2));
-      const grip = 0.018 * Math.exp(-Math.pow((1 - t) / 0.1, 2)) * grown;
-      return (lerp(g.radius, g.radius * 0.6, clamp(t, 0, 1)) + foot + gulp + grip) * H * smoothstep(0, 0.3, grown);
+      const gulp = 0.008 * Math.exp(-Math.pow((t - ((time * 0.45 + g.phase) % 1.5)) / 0.13, 2));
+      return (lerp(g.radius * 1.15, g.radius * 0.7, t) + gulp) * ends * H * smoothstep(0, 0.3, grown);
     };
   }
 }

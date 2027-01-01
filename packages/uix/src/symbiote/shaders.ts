@@ -311,6 +311,7 @@ void main() {
   vec2 away = p - uRipple.xy;
   vec2 lp = p - away / max(length(away), 1.0) * wave;
   vec2 l = (lp + vec2(uPill.x + uPill.y, uPill.y)) / vec2(2.0 * (uPill.x + uPill.y), H);
+  float word = 0.0;
   if (all(greaterThan(l, vec2(0.0))) && all(lessThan(l, vec2(1.0))))
   {
     // One word melts out of focus while the other comes into it.
@@ -318,6 +319,7 @@ void main() {
     float ink = 0.0;
     if (leave < 1.0) ink += softLabel(uLabel, l, 0.10 * leave) * (1.0 - leave);
     if (enter > 0.0) ink += softLabel(uAltLabel, l, 0.10 * (1.0 - enter)) * enter;
+    word = ink;
     over(color, vec3(0.945, 0.935, 0.955), ink);
   }
 
@@ -352,6 +354,7 @@ void main() {
     light += 0.34 * band(0.62, 0.92, 0.14, edge) * smoothstep(0.75, 1.0, glove.a) * facing * smoothstep(0.25, -0.05, body / H);
     ink = mix(ink, vec3(light, light * 0.97, light * 1.03), wet);
     over(color, ink, glove.a * uHandOn);
+    word *= 1.0 - glove.a * uHandOn;
 
     // Strands still run across the front of the fingers.
     float front2 = clamp(0.5 - min(strands.x, strands.y) * uDpr, 0.0, 1.0) * smoothstep(-0.02, 0.06, body / H);
@@ -363,7 +366,8 @@ void main() {
   // Wet strands holding the glove. They catch the light, or they would vanish
   // against a black hand on a black button.
   float hold = grabAt(c);
-  float held = clamp(0.5 - hold * uDpr, 0.0, 1.0);
+  // They pass behind the words, so the label can always be read.
+  float held = clamp(0.5 - hold * uDpr, 0.0, 1.0) * (1.0 - min(word, 1.0));
   if (held > 0.0) {
     vec2 n = vec2(grabAt(c + ivec2(1, 0)) - grabAt(c - ivec2(1, 0)),
                   grabAt(c - ivec2(0, 1)) - grabAt(c + ivec2(0, 1)));
