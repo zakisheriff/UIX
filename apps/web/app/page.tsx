@@ -19,10 +19,7 @@ export default function Page() {
       </header>
       <main className="main">
         <div className="intro">
-          <div>
-            <h1 className="title">Components</h1>
-            <p className="count">1 component</p>
-          </div>
+          <h1 className="title">Components</h1>
           <div className="install">
             <code>{INSTALL}</code>
             <CopyButton value={INSTALL} variant="filled" size="sm">Copy</CopyButton>
