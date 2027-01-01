@@ -5,7 +5,7 @@
   height: 100%;
   overflow: hidden;
   background: linear-gradient(#f0eef3 0%, #ebe9ee 50%, #e5e3e8 66%, #dfdde1 100%);
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .stage button {
