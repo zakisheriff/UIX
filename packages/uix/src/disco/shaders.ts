@@ -1,0 +1,265 @@
+const COMMON = `#version 300 es
+precision highp float;
+uniform vec2 uSize;      // px
+uniform float uScale;    // px per scene unit
+uniform float uBall;     // ball x, scene units
+uniform float uNight;    // 0 day, 1 night
+uniform mat3 uSpin;      // scene to ball space
+out vec4 o;
+
+const float R = 122.5;
+const float G = 135.0;
+const float T = 172.0;
+const float ROW = 0.1122;   // tile height in radians (28 rows)
+const float TAU = 6.2831853;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 19.19)); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  return v;
+}
+`;
+
+/** One flat mirror on the ball. */
+const TILE = `
+struct Tile { vec3 n; vec3 e; vec3 s; vec2 uv; vec2 size; vec2 id; };
+
+Tile tileAt(vec3 n) {
+  vec3 b = uSpin * n;
+  float lat = asin(clamp(b.y, -0.9999, 0.9999));
+  float row = floor(lat / ROW);
+  float latC = (row + 0.5) * ROW;
+  float cols = max(4.0, floor(TAU * cos(latC) / ROW));
+  float shift = hash(vec2(row, 3.7));
+  float lon = atan(b.x, b.z) / TAU + 0.5;
+  float c = fract(lon + shift / cols) * cols;
+  float col = floor(c);
+  float lonC = ((col + 0.5 - shift) / cols - 0.5) * TAU;
+  Tile t;
+  vec3 nb = vec3(sin(lonC) * cos(latC), sin(latC), cos(lonC) * cos(latC));
+  vec3 eb = vec3(cos(lonC), 0.0, -sin(lonC));
+  mat3 back = transpose(uSpin);
+  t.n = back * nb;
+  t.e = back * eb;
+  t.s = back * cross(nb, eb);
+  t.uv = vec2(fract(c) - 0.5, fract(lat / ROW) - 0.5);
+  t.size = vec2(TAU * cos(latC) / cols, ROW);
+  t.id = vec2(row, col);
+  return t;
+}
+`;
+
+const WALL = `
+float groove(vec2 p) {
+  return length(vec2(max(abs(p.x) - T, 0.0), p.y)) - G;
+}
+
+/**
+ * Light leaving the ball. For a wall point, find the mirror whose reflection
+ * could reach it, then walk back along that mirror's beam and test whether we
+ * land on its face. Stretching, fanning and blur all fall out of the geometry.
+ */
+float spots(vec2 p, vec3 L, float sharp) {
+  vec3 w = vec3(p - vec2(uBall, 0.0), -R * 0.92);
+  vec3 h = vec3(0.0);
+  vec3 n = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    n = normalize(L + normalize(w - h) + 1e-4);
+    h = n * R;
+  }
+  if (dot(n, L) < 0.02) return 0.0;
+  Tile t = tileAt(n);
+  vec2 j = (hash2(t.id + 5.0) - 0.5) * 0.030;
+  vec3 m = normalize(t.n + t.e * j.x + t.s * j.y);
+  vec3 r = reflect(-L, m);
+  if (r.z > -0.03) return 0.0;
+  vec3 q = w - t.n * R;
+  float d = dot(q, m) / dot(r, m);
+  if (d < 0.0) return 0.0;
+  vec3 f = q - r * d;
+  vec2 u = vec2(dot(f, t.e), dot(f, t.s)) / (t.size * R * 0.5);
+  float soft = (0.05 + d / R * 0.055) * sharp;
+  vec2 k = 1.0 - smoothstep(vec2(0.90 - soft), vec2(0.90 + soft), abs(u));
+  float life = hash(t.id + 1.3);
+  float strength = smoothstep(0.10, 0.30, life) * mix(0.45, 1.0, hash(t.id + 8.1));
+  strength *= 1.0 / (1.0 + pow(d / R / 5.2, 2.0));
+  return k.x * k.y * strength * smoothstep(0.03, 0.14, -r.z);
+}
+`;
+
+export const SCENE_FRAGMENT = `${COMMON}${TILE}${WALL}
+vec3 dayWall(vec2 p) {
+  // Painted plaster, brightest at the top.
+  vec3 wall = mix(vec3(0.925, 0.900, 0.845), vec3(0.862, 0.842, 0.790), smoothstep(-340.0, 360.0, p.y * 0.8 + abs(p.x) * 0.45));
+  float a = fbm(p * 0.045);
+  float b = fbm(p * 0.045 + vec2(0.07, 0.09));
+  float fine = noise(p * 0.42) - 0.5;
+  wall += (a - b) * 0.16 + fine * 0.010 + (fbm(p * 0.011 + 4.0) - 0.5) * 0.030;
+
+  float g = groove(p);
+  float edge = 1.0 / uScale;
+  float inside = 1.0 - smoothstep(-edge, edge, g);
+
+  // The key light sits up and to the left.
+  vec3 floorC = wall * vec3(0.930, 0.932, 0.925);
+  float lip = groove(p - vec2(34.0, 54.0));
+  float reachIn = smoothstep(0.0, 70.0, -g);
+  float shade = smoothstep(-16.0 - 10.0 * reachIn, 12.0, lip);
+  vec3 dark = mix(vec3(0.43, 0.425, 0.41), vec3(0.345, 0.360, 0.362), smoothstep(0.0, 30.0, -g));
+  floorC = mix(floorC, dark, shade * 0.97);
+
+  // Rounded far wall of the groove catches the light.
+  vec2 gn = vec2(p.x - clamp(p.x, -T, T), p.y);
+  gn /= max(length(gn), 1e-3);
+  float facing = smoothstep(0.1, 0.9, dot(gn, normalize(vec2(0.55, 0.83))));
+  float bevel = smoothstep(-21.0, -17.0, g);
+  float seam = smoothstep(-27.0, -20.0, g) * (1.0 - smoothstep(-20.0, -15.0, g));
+  floorC = mix(floorC, wall * vec3(0.985, 0.975, 0.965), bevel * facing * (1.0 - shade));
+  floorC *= 1.0 - 0.075 * seam * facing;
+  floorC += 0.035 * smoothstep(-7.0, -2.0, g) * facing;
+
+  // A thin bright edge just outside, and a soft roll over the top edge.
+  wall += 0.030 * smoothstep(7.0, 1.0, g) * facing;
+  wall *= 1.0 - 0.10 * smoothstep(8.0, 0.0, g) * smoothstep(0.1, 0.9, -gn.y);
+
+  vec3 c = mix(wall, floorC, inside);
+
+  // Shadow thrown by the ball, softer the further it falls.
+  vec2 q = p - vec2(uBall, 0.0);
+  vec2 dir = normalize(vec2(1.0, 1.06));
+  float along = clamp(dot(q, dir), 0.0, 128.0);
+  float blur = 9.0 + along * 0.36;
+  float body = length(q - dir * along) - (R - along * 0.10);
+  float cast = 1.0 - smoothstep(-blur, blur, body);
+  c = mix(c, c * vec3(0.415, 0.440, 0.462), cast * 0.96);
+
+  float s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.5);
+  float lifted = mix(1.0, 1.6, max(inside * shade, cast * 0.5));
+  c += vec3(0.105, 0.092, 0.060) * s * lifted;
+  return c;
+}
+
+vec3 nightWall(vec2 p) {
+  float fall = length(p * vec2(0.85, 1.0)) / 560.0;
+  vec3 c = mix(vec3(0.102, 0.078, 0.196), vec3(0.044, 0.030, 0.128), smoothstep(0.1, 1.05, fall));
+  c += (fbm(p * 0.045) - fbm(p * 0.045 + vec2(0.07, 0.09))) * 0.035;
+  float g = groove(p);
+  float inside = 1.0 - smoothstep(-5.0, 2.0, g);
+  float lip = smoothstep(-34.0, 14.0, groove(p - vec2(30.0, 46.0)));
+  c *= 1.0 - inside * mix(0.16, 0.56, lip);
+  vec2 q = p - vec2(uBall, 0.0);
+  c *= 1.0 - 0.45 * (1.0 - smoothstep(-20.0, 46.0, length(q - vec2(12.0, 22.0)) - R));
+
+  float pink = spots(p, normalize(vec3(-0.766, -0.400, 0.50)), 1.0);
+  float blue = spots(p, normalize(vec3(0.690, 0.430, 0.58)), 1.0);
+  float white = spots(p, normalize(vec3(0.400, -0.700, 0.60)), 1.0);
+  c = mix(c, vec3(0.700, 0.680, 0.740), white * 0.74);
+  c = mix(c, vec3(0.330, 0.460, 0.930), blue * 0.86);
+  c = mix(c, vec3(0.820, 0.290, 0.680), pink * 0.84);
+  return c;
+}
+
+/** The room a tile sees by day: cream wall behind, dark horizon, bright windows ahead. */
+vec3 room(vec3 r, float pick) {
+  vec3 wall = mix(vec3(0.60, 0.585, 0.55), vec3(0.79, 0.775, 0.735), pick);
+  vec2 d = r.xy;
+  float len = length(d);
+  vec3 dim = mix(vec3(0.40, 0.385, 0.40), vec3(0.13, 0.108, 0.095), smoothstep(0.45, 0.98, len + (noise(d * 3.0) - 0.5) * 0.5));
+  dim = mix(dim, vec3(0.44, 0.43, 0.56), smoothstep(0.55, 0.75, noise(d * 4.0 + 9.0)) * 0.75);
+  dim = mix(dim, vec3(0.38, 0.35, 0.25), smoothstep(0.66, 0.8, noise(d * 5.0 + 31.0)) * 0.6);
+  dim *= 0.55 + 0.8 * noise(d * 9.0 + 2.0);
+  float w = noise(d * vec2(3.4, 3.0) + vec2(11.4, 4.2));
+  float window = smoothstep(0.60, 0.655, w) * (1.0 - smoothstep(0.72, 0.92, len));
+  vec3 glass = mix(vec3(0.70, 0.95, 0.94), vec3(1.0, 1.0, 0.985), smoothstep(0.35, 0.60, noise(d * 6.0 + 17.0)));
+  dim = mix(dim, glass, window);
+  return mix(wall, dim, smoothstep(-0.10, 0.02, r.z));
+}
+
+vec3 dayBall(vec3 n, Tile t, float grout) {
+  vec2 j = (hash2(t.id) - 0.5) * 0.17;
+  vec3 m = normalize(t.n + t.e * j.x + t.s * j.y);
+  // Tiles are very slightly bowed, so reflections slide across each face.
+  m = normalize(m + (t.e * t.uv.x * t.size.x + t.s * t.uv.y * t.size.y) * 0.34);
+  vec3 c = room(reflect(vec3(0.0, 0.0, -1.0), m), hash(t.id + 2.0));
+  c = mix(c, vec3(0.165, 0.150, 0.135), grout * 0.92);
+  c *= mix(0.66, 1.0, smoothstep(0.0, 0.42, n.z));
+  return c * (1.0 - 0.10 * smoothstep(0.0, 1.0, n.x * 0.6 + n.y * 0.7));
+}
+
+float glint(vec3 m, vec2 h, float tight) {
+  vec3 k = vec3(h, sqrt(1.0 - dot(h, h)));
+  return smoothstep(tight, tight + 0.0035, dot(m, k));
+}
+float halo(vec3 n, vec2 h, float wide) {
+  vec2 d = n.xy - h;
+  return exp(-dot(d, d) / wide);
+}
+const vec2 PINK = vec2(-0.450, -0.235);
+const vec2 WHITE = vec2(0.235, -0.385);
+const vec2 BLUE = vec2(0.385, 0.215);
+
+vec3 nightBall(vec3 n, Tile t, float grout) {
+  float pick = hash(t.id + 2.0);
+  vec2 j = (hash2(t.id) - 0.5) * 0.045;
+  vec3 m = normalize(t.n + t.e * j.x + t.s * j.y);
+  vec3 c = mix(vec3(0.400, 0.360, 0.345), vec3(0.205, 0.235, 0.290), smoothstep(-0.55, 0.45, n.y + n.x * 0.35));
+  c = mix(c, vec3(0.300, 0.170, 0.205), halo(n, vec2(-0.85, 0.10), 0.20) * 0.75);
+  c = mix(c, vec3(0.185, 0.255, 0.390), halo(n, vec2(0.70, 0.45), 0.20) * 0.65);
+  c *= 0.78 + 0.44 * pick;
+  c += vec3(0.25, 0.25, 0.24) * smoothstep(0.935, 0.975, hash(t.id + 6.0)) * (0.5 + t.uv.x);
+  c *= mix(1.0, 0.50, smoothstep(0.25, 1.0, n.y)) * mix(0.55, 1.0, smoothstep(0.0, 0.50, n.z));
+  c = mix(c, vec3(0.075, 0.062, 0.082), grout * 0.86);
+
+  float face = 1.0 - grout * 0.75;
+  c = mix(c, vec3(1.00, 0.60, 0.76), glint(m, PINK, 0.9945) * face);
+  c = mix(c, vec3(1.00, 0.985, 0.94), glint(m, WHITE, 0.9930) * face);
+  c = mix(c, vec3(0.74, 0.88, 1.00), glint(m, BLUE, 0.9945) * face);
+  c += vec3(0.95, 0.22, 0.46) * (0.26 * halo(n, PINK, 0.022) + 0.13 * halo(n, PINK, 0.11));
+  c += vec3(1.00, 0.95, 0.84) * (0.30 * halo(n, WHITE, 0.018) + 0.09 * halo(n, WHITE, 0.09));
+  c += vec3(0.28, 0.52, 1.00) * (0.26 * halo(n, BLUE, 0.020) + 0.11 * halo(n, BLUE, 0.11));
+  return c;
+}
+
+void main() {
+  vec2 p = (vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) - uSize * 0.5) / uScale;
+  vec2 b = (p - vec2(uBall, 0.0)) / R;
+  float rr = dot(b, b);
+  float aa = 1.5 / (R * uScale);
+  float cover = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, sqrt(rr));
+  vec3 c = vec3(0.0);
+
+  if (cover < 1.0) {
+    vec3 day = uNight < 1.0 ? dayWall(p) : vec3(0.0);
+    vec3 night = uNight > 0.0 ? nightWall(p) : vec3(0.0);
+    c = mix(day, night, uNight);
+  }
+  if (cover > 0.0) {
+    vec3 n = vec3(b, sqrt(max(1.0 - rr, 0.0)));
+    n = normalize(n);
+    Tile t = tileAt(n);
+    // Constant-width grout, antialiased by how much the tile is foreshortened.
+    vec2 gap = (0.5 - abs(t.uv)) * t.size * R;
+    float squash = max(n.z, 0.25);
+    float w = 0.75 / uScale / squash;
+    vec2 line = 1.0 - smoothstep(vec2(0.50), vec2(0.50 + w), gap);
+    float grout = max(line.x, line.y);
+    vec3 day = uNight < 1.0 ? dayBall(n, t, grout) : vec3(0.0);
+    vec3 night = uNight > 0.0 ? nightBall(n, t, grout) : vec3(0.0);
+    c = mix(c, mix(day, night, uNight), cover);
+  }
+  // Dither away banding in the dark gradients.
+  c += (hash(gl_FragCoord.xy * 0.013) - 0.5) / 255.0;
+  o = vec4(c, 1.0);
+}`;
