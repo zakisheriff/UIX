@@ -11,6 +11,7 @@ import {
 import { createLoop } from "../gl/loop";
 import { Pill } from "../math/pill";
 import { drawLabel } from "./label";
+import { Press } from "./press";
 import { createSymbioteRenderer } from "./renderer";
 import { StrandField } from "./strands";
 
@@ -67,6 +68,11 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     if (!renderer) return;
 
     const strands = new StrandField();
+    const press = new Press();
+    let time = 0;
+    let pressId = -1;
+    let pressX = 0;
+    let pressY = 0;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pill = new Pill(1, 1);
     let width = 0;
@@ -80,18 +86,33 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     let settled = 0;
 
     const loop = createLoop(canvas, (dt) => {
-      strands.update(dt, pill, x - centerX, y - centerY, held);
+      const restHeight = pill.radius * 2;
+      if (!calm.matches) time += dt;
+      press.update(dt, restHeight, calm.matches);
+      // The whole body gives: it swells, squashes and leans, and the goo follows.
+      const swell = 1 + 0.085 * press.depth.value;
+      const squash = press.squash.value;
+      const radius = pill.radius * swell * (1 - squash * 0.5);
+      const halfWidth = (pill.half + pill.radius) * (1 + 0.05 * press.depth.value) * (1 + squash * 0.3);
+      const body = new Pill(Math.max(0, halfWidth - radius), radius);
+      const cx = centerX + press.leanX.value;
+      const cy = centerY + press.leanY.value;
+      strands.update(dt, body, x - cx, y - cy, held);
       renderer.draw(strands, {
         width,
         height,
         dpr,
-        centerX,
-        centerY,
-        pill,
-        tipX: x - centerX,
-        tipY: y - centerY,
+        centerX: cx,
+        centerY: cy,
+        pill: body,
+        tipX: x - cx,
+        tipY: y - cy,
+        time,
+        restHeight,
+        press,
         hand: held ? 1 : 0,
       });
+      if (!calm.matches || press.moving) return true;
       const busy = held ? strands.energy > 0.00002 || strands.coat < 0.985 : strands.attach > 0 || strands.coat > 0.01;
       settled = busy ? 0 : settled + dt;
       return settled < 0.5;
@@ -141,10 +162,43 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       settled = 0;
       loop.wake();
     };
+    const pressDown = (e: PointerEvent) => {
+      if (e.button !== 0 || button.disabled) return;
+      const r = bounds.getBoundingClientRect();
+      pressId = e.pointerId;
+      pressX = e.clientX;
+      pressY = e.clientY;
+      press.start(e.clientX - r.left - centerX, e.clientY - r.top - centerY);
+      loop.wake();
+    };
+    const pressMove = (e: PointerEvent) => {
+      if (e.pointerId === pressId) press.drag(e.clientX - pressX, e.clientY - pressY);
+    };
+    const pressUp = (e: PointerEvent) => {
+      if (e.pointerId !== pressId) return;
+      pressId = -1;
+      press.end();
+      loop.wake();
+    };
+    const keyDown = (e: KeyboardEvent) => {
+      if (e.repeat || press.down || (e.key !== " " && e.key !== "Enter")) return;
+      press.start(0, 0);
+      loop.wake();
+    };
+    const keyUp = () => {
+      if (pressId === -1) press.end();
+    };
     const lift = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") release();
     };
 
+    button.addEventListener("pointerdown", pressDown);
+    button.addEventListener("keydown", keyDown);
+    button.addEventListener("keyup", keyUp);
+    button.addEventListener("blur", keyUp);
+    window.addEventListener("pointermove", pressMove);
+    window.addEventListener("pointerup", pressUp);
+    window.addEventListener("pointercancel", pressUp);
     const observer = new ResizeObserver(measure);
     observer.observe(button);
     observer.observe(bounds);
@@ -161,6 +215,13 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       relabel.current = () => {};
       loop.stop();
       observer.disconnect();
+      button.removeEventListener("pointerdown", pressDown);
+      button.removeEventListener("keydown", keyDown);
+      button.removeEventListener("keyup", keyUp);
+      button.removeEventListener("blur", keyUp);
+      window.removeEventListener("pointermove", pressMove);
+      window.removeEventListener("pointerup", pressUp);
+      window.removeEventListener("pointercancel", pressUp);
       bounds.removeEventListener("pointermove", move);
       bounds.removeEventListener("pointerdown", move);
       bounds.removeEventListener("pointerup", lift);

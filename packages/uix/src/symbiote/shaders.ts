@@ -35,8 +35,29 @@ uniform vec2 uPill;     // half length, radius
 uniform float uK;
 uniform float uDpr;
 
+uniform float uTime;
+uniform vec4 uRipple;   // touch x, y in px, seconds since, strength
+
+/** Height of the ring running out from the last touch, -1 to 1. */
+float ripple(vec2 p) {
+  float H = uPill.y * 2.0;
+  float r = length(p - uRipple.xy) / H;
+  float front = uRipple.z * 3.4;
+  float ring = exp(-pow((r - front) / 0.34, 2.0));
+  return ring * sin((r - front) * 15.0) * uRipple.w * exp(-uRipple.z * 2.3);
+}
+
+/** The pill, never quite still: slow swells travel round the edge. */
 float pill(vec2 p) {
-  return length(vec2(max(abs(p.x) - uPill.x, 0.0), p.y)) - uPill.y;
+  float H = uPill.y * 2.0;
+  float d = length(vec2(max(abs(p.x) - uPill.x, 0.0), p.y)) - uPill.y;
+  if (abs(d) > 0.45 * H) return d;
+  vec2 q = p / H;
+  float t = uTime;
+  float w = 0.50 * sin(q.x * 3.3 + t * 1.25 + 1.6 * sin(q.y * 2.6 + t * 0.7))
+          + 0.32 * sin(q.x * 6.1 - t * 1.75 + q.y * 4.3)
+          + 0.18 * sin(q.x * 10.3 - q.y * 7.1 + t * 2.5);
+  return d - H * (0.030 * w + 0.012 + 0.050 * ripple(p));
 }
 vec2 strandsAt(ivec2 c) {
   vec4 f = texelFetch(uField, clamp(c, ivec2(0), textureSize(uField, 0) - 1), 0);
@@ -46,8 +67,12 @@ float smoothUnion(float a, float b) {
   float m = min(a, b);
   return m - log(exp(-uK * (a - m)) + exp(-uK * (b - m))) / uK;
 }
+/** Softer than strand to strand, so goo always leaves the body through a fillet. */
 float unite(vec2 strands, float body) {
-  return min(smoothUnion(strands.x, body), strands.y);
+  float k = uK * 0.44;
+  float m = min(strands.x, body);
+  float d = m - log(exp(-k * (strands.x - m)) + exp(-k * (body - m))) / k;
+  return min(d, strands.y);
 }
 `;
 
@@ -97,6 +122,7 @@ uniform float uCoat;
 uniform vec4 uGlove;      // width, height, hotspot x, hotspot y (artwork units)
 uniform float uGloveScale;
 uniform float uGloveLod;
+uniform float uPress;
 out vec4 o;
 
 float hash(vec2 p) {
@@ -118,6 +144,14 @@ void over(inout vec4 dst, vec3 rgb, float a) {
 }
 float dist(ivec2 c, vec2 p) {
   return unite(strandsAt(c), pill(p));
+}
+
+/** Folds of liquid sliding under the skin. */
+float flow(vec2 q) {
+  float t = uTime * 0.55;
+  q += 0.22 * vec2(sin(q.y * 5.1 + t * 1.9), sin(q.x * 4.3 - t * 1.6));
+  q += 0.11 * vec2(sin(q.y * 9.7 - t * 2.3), sin(q.x * 8.9 + t * 2.1));
+  return 0.6 * sin(q.x * 5.2 + q.y * 7.0 + t * 1.4) + 0.4 * sin(q.x * 9.0 - q.y * 11.0 - t * 1.8);
 }
 
 /** Black glass: everything is measured in button heights. */
@@ -150,6 +184,18 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   float sheen = 0.030 + 0.050 * smoothstep(0.3, 0.9, -n.y) * smoothstep(0.0, 0.02, e);
   sheen += 0.035 * smoothstep(0.05, 0.16, e) * smoothstep(0.34, 0.14, e);
   v = mix(v, sheen, skin);
+
+  // Oil-slick folds crawl through the body. They thin out behind the label.
+  vec2 ex = vec2(0.02, 0.0);
+  vec2 tilt = vec2(flow(q + ex) - flow(q - ex), flow(q + ex.yx) - flow(q - ex.yx)) / 0.04;
+  tilt = tilt * 0.060 + 1.1 * vec2(ripple(p + vec2(0.03 * H, 0.0)) - ripple(p - vec2(0.03 * H, 0.0)),
+                                 ripple(p + vec2(0.0, 0.03 * H)) - ripple(p - vec2(0.0, 0.03 * H)));
+  vec3 fold = normalize(vec3(-tilt, 1.0));
+  float gloss = pow(max(dot(fold, normalize(vec3(-0.42, -0.62, 0.66))), 0.0), 26.0);
+  float back = pow(max(dot(fold, normalize(vec3(0.55, 0.50, 0.67))), 0.0), 20.0);
+  float label = 1.0 - 0.72 * smoothstep(0.20, 0.08, abs(q.y)) * smoothstep(L + 0.10, L - 0.05, abs(q.x));
+  float inside = smoothstep(0.03, 0.12, e);
+  v += (0.50 * gloss + 0.16 * back) * inside * label;
 
   // White rim light: a hairline along the top that swells and dies round the corners.
   float up = -n.y;
@@ -185,6 +231,13 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   v += lift * 0.34 * streak * smoothstep(0.50, 0.80, noise(k * 9.0 + 21.0));
   vec2 s = k - vec2(-0.08, 0.10 + 0.35 * k.x * k.x);
   v += lift * 0.8 * exp(-pow(s.y / 0.014, 2.0) - pow(s.x / 0.07, 2.0));
+
+  // The dent under a finger: dark bowl, bright lower lip.
+  float press = clamp(uPress, 0.0, 1.3);
+  vec2 f = (p - uRipple.xy) / H;
+  float fr = length(f);
+  v *= 1.0 - 0.75 * press * smoothstep(0.30, 0.04, fr);
+  v += press * 0.34 * band(0.235, 0.275, 0.026, fr) * smoothstep(-0.2, 0.9, dot(f / max(fr, 1e-4), normalize(vec2(0.35, 0.94)))) * inside;
 
   v *= mix(0.15, 1.0, smoothstep(0.0, 0.014, e));     // dark outline
   return vec3(v * 0.985, v * 0.955, v * 1.02);
@@ -229,7 +282,11 @@ void main() {
 
   over(color, gooColor, goo);
 
-  vec2 l = (p + vec2(uPill.x + uPill.y, uPill.y)) / vec2(2.0 * (uPill.x + uPill.y), H);
+  // The label floats on the liquid, so ripples bend it.
+  float wave = ripple(p) * 0.035 * H;
+  vec2 away = p - uRipple.xy;
+  vec2 lp = p - away / max(length(away), 1.0) * wave;
+  vec2 l = (lp + vec2(uPill.x + uPill.y, uPill.y)) / vec2(2.0 * (uPill.x + uPill.y), H);
   if (all(greaterThan(l, vec2(0.0))) && all(lessThan(l, vec2(1.0))))
     over(color, vec3(0.945, 0.935, 0.955), texture(uLabel, l).a);
 

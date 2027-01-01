@@ -1,6 +1,7 @@
 import { createProgram, FULLSCREEN_VERTEX } from "../gl/program";
 import { createTarget } from "../gl/target";
 import type { Pill } from "../math/pill";
+import type { Press } from "./press";
 import { drawHandAtlas, HAND } from "./hand";
 import { RibbonMesh, STRIDE } from "./ribbon";
 import { BLUR_FRAGMENT, COMPOSE_FRAGMENT, FIELD_FRAGMENT, FIELD_VERTEX, MASK_FRAGMENT } from "./shaders";
@@ -16,6 +17,11 @@ export interface SymbioteFrame {
   tipX: number;
   tipY: number;
   hand: number;
+  /** Seconds, for everything that moves by itself. */
+  time: number;
+  /** Button height at rest. The glove keeps this scale while the body swells. */
+  restHeight: number;
+  press: Press;
 }
 
 export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
@@ -87,9 +93,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.viewport(0, 0, w, h);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      if (strands.attach > 0) {
-        const normal = f.pill.at(strands.anchor).ny;
-        mesh.build(strands, H, 4.5 / k, normal * normal * normal * normal);
+      mesh.build(strands, f.pill, f.time, 8 / k);
+      if (mesh.count > 0) {
         gl.bindVertexArray(ribbons);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, mesh.data.subarray(0, mesh.count * STRIDE), gl.DYNAMIC_DRAW);
@@ -116,6 +121,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
         gl.uniform2f(pass.u("uPill"), f.pill.half, f.pill.radius);
         gl.uniform1f(pass.u("uK"), k);
         gl.uniform1f(pass.u("uDpr"), f.dpr);
+        gl.uniform1f(pass.u("uTime"), f.time);
+        gl.uniform4f(pass.u("uRipple"), f.press.x, f.press.y, f.press.age, f.press.strength);
       };
 
       // 2. Silhouette, blurred at half size for the shadow.
@@ -154,8 +161,10 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1f(composePass.u("uHandOn"), f.hand);
       gl.uniform1f(composePass.u("uCoat"), strands.coat);
       gl.uniform4f(composePass.u("uGlove"), HAND.width, HAND.height, HAND.hotspot[0], HAND.hotspot[1]);
-      gl.uniform1f(composePass.u("uGloveScale"), H / HAND.unitsPerHeight);
-      const texels = (0.64 * HAND.unitsPerHeight) / (H * f.dpr);
+      const push = 1 - 0.07 * f.press.depth.value;
+      gl.uniform1f(composePass.u("uGloveScale"), (f.restHeight * push) / HAND.unitsPerHeight);
+      gl.uniform1f(composePass.u("uPress"), f.press.depth.value);
+      const texels = (0.64 * HAND.unitsPerHeight) / (f.restHeight * f.dpr);
       gl.uniform1f(composePass.u("uGloveLod"), Math.max(0, Math.log2(texels)));
       triangle();
     },
