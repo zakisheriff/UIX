@@ -123,7 +123,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       // Nothing hovers on a touch screen, so there the button takes turns.
       const second = over || press.down || focused || (touch.matches && time % 5 > 2.6);
       const goal = second && latest.current.hoverLabel ? 1 : 0;
-      swap = calm.matches ? goal : swap + Math.sign(goal - swap) * Math.min(Math.abs(goal - swap), dt / 0.28);
+      swap = calm.matches ? goal : swap + Math.sign(goal - swap) * Math.min(Math.abs(goal - swap), dt / 0.75);
       renderer.draw(strands, {
         width: canvasWidth,
         height: canvasHeight,
