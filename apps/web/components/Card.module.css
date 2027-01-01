@@ -5,6 +5,16 @@
   background: var(--panel);
 }
 
+.media {
+  position: relative;
+}
+
+.action {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+
 .preview {
   position: relative;
   overflow: hidden;
@@ -14,11 +24,7 @@
 }
 
 .meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 8px 10px 14px;
+  padding: 16px 14px 12px;
 }
 
 .name {
