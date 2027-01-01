@@ -69,7 +69,7 @@ export class StrandField {
       this.strands.push({
         ...this.blank(random),
         kind: "hair",
-        slack: 1.06 + random() * random() * 0.7,
+        slack: 1.02 + random() * random() * 0.3,
         radius: 0.0035 + random() * 0.004,
         from: [a, 1 + Math.floor(random() * 5)],
         to: [b, 7 + Math.floor(random() * 6)],
@@ -175,7 +175,7 @@ export class StrandField {
     // Stretches at once, but takes a moment to reel the slack back in.
     s.rest = wanted > s.rest ? wanted : lerp(s.rest, wanted, approach(s.kind === "hair" ? 4 : 9, STEP));
 
-    const gravity = H * 11 * STEP * STEP;
+    const gravity = H * (s.kind === "hair" ? 2.5 : 9) * STEP * STEP;
     const drag = s.kind === "hair" ? 0.95 : 0.93;
     let energy = 0;
     for (let i = 1; i < last; i++) {
