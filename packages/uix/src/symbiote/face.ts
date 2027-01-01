@@ -90,7 +90,7 @@ export function drawFace() {
   const fang = (x: number, y: number, dir: number, long: number, half: number, lean: number, hook: number, dim: number) => {
     const tipX = x + lean;
     const tipY = y + dir * long;
-    const root = y - dir * 16;
+    const root = y - dir * 40;
     const shape = new Path2D();
     shape.moveTo(x - half, root);
     shape.bezierCurveTo(x - half * 0.9 + hook, y + dir * long * 0.35, tipX - half * 0.34 + hook, y + dir * long * 0.72, tipX, tipY);
@@ -98,20 +98,21 @@ export function drawFace() {
     shape.closePath();
     g.save();
     g.clip(shape);
-    const round = g.createLinearGradient(x - half, 0, x + half, lean * 0.2);
-    round.addColorStop(0, "#5f5648");
-    round.addColorStop(0.28, "#f4eee0");
-    round.addColorStop(0.45, "#fffdf7");
-    round.addColorStop(0.72, "#c9bfa9");
-    round.addColorStop(1, "#3c342b");
+    const round = g.createLinearGradient(x - half + lean * 0.35, 0, x + half + lean * 0.35, 0);
+    round.addColorStop(0, "#a89f8f");
+    round.addColorStop(0.25, "#f6f2e8");
+    round.addColorStop(0.5, "#ffffff");
+    round.addColorStop(0.75, "#ddd6c8");
+    round.addColorStop(1, "#857c6e");
     g.fillStyle = round;
     g.fillRect(x - 200, Math.min(root, tipY) - 20, 400, long + 60);
     // Dark gum at the root, clean enamel at the tip.
     const gum = g.createLinearGradient(0, root, 0, tipY);
-    gum.addColorStop(0, "rgba(6, 4, 7, 1)");
-    gum.addColorStop(0.12, "rgba(24, 12, 12, 0.88)");
-    gum.addColorStop(0.34, "rgba(70, 48, 36, 0.28)");
-    gum.addColorStop(0.6, "rgba(0, 0, 0, 0)");
+    const lip = 40 / (long + 40);
+    gum.addColorStop(0, "rgba(5, 4, 6, 1)");
+    gum.addColorStop(lip, "rgba(8, 5, 7, 0.9)");
+    gum.addColorStop(lip + (1 - lip) * 0.16, "rgba(40, 26, 22, 0.45)");
+    gum.addColorStop(lip + (1 - lip) * 0.42, "rgba(40, 26, 22, 0)");
     g.fillStyle = gum;
     g.fillRect(x - 200, Math.min(root, tipY) - 20, 400, long + 60);
     if (dim > 0) {
@@ -126,18 +127,22 @@ export function drawFace() {
       const at = edge(t);
       const arch = Math.pow(Math.sin(t * Math.PI), 0.7);
       // Every few teeth one grows much longer than its neighbours.
-      const rank = random() < 0.36 ? 1 : 0.42 + random() * 0.3;
+      const rank = random() < 0.4 ? 1 : 0.5 + random() * 0.3;
       const long = longest * (0.22 + 0.78 * arch) * rank;
       const half = width * (0.55 + 0.45 * arch) * (0.72 + 0.42 * rank);
-      const lean = (0.5 - t) * 90 * rank + (random() - 0.5) * 34;
+      const lean = (0.5 - t) * 90 * rank + (random() - 0.5) * 22;
       fang(at.x, at.y, dir, long, half, lean, (random() - 0.5) * 16, dim);
     }
   };
+  // Lips cut the roots off, so no tooth starts outside the mouth.
+  g.save();
+  g.clip(mouth);
   // A second row sits back in the dark.
-  row(upper, 1, 24, 190, 17, 0.62);
-  row(lower, -1, 22, 150, 16, 0.62);
-  row(lower, -1, 17, 235, 23, 0);
-  row(upper, 1, 19, 330, 25, 0);
+  row(upper, 1, 26, 170, 17, 0.72);
+  row(lower, -1, 24, 140, 16, 0.72);
+  row(lower, -1, 19, 250, 25, 0);
+  row(upper, 1, 21, 345, 27, 0);
+  g.restore();
 
   // Threads of spit between the jaws.
   g.lineCap = "round";
