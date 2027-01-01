@@ -28,9 +28,9 @@ export class RibbonMesh {
 
     this.membrane(field, H, pad, grown);
     for (const s of field.strands) {
-      if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
-      this.sample(s.p, s.kinks, s.kind === "hair" ? 0.035 * H : 0);
       const span = s.rest * (POINTS - 1);
+      if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
+      this.sample(s.p, s.kinks, s.kind === "hair" ? Math.min(0.035 * H, span * 0.03) : 0);
       this.emit(pad, (t) => {
         if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
         const along = (t * span) / H;
