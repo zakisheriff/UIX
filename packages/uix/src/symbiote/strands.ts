@@ -12,6 +12,8 @@ export interface Strand {
   /** Interleaved x, y positions, body end first. */
   p: Float32Array;
   prev: Float32Array;
+  /** Where each point was last drawn, after smoothing. */
+  drawn: Float32Array;
   rest: number;
   /** Anchor position along the pill edge, -1 to 1 around the pull. */
   offset: number;
@@ -82,6 +84,7 @@ export class StrandField {
       kind: "main",
       p: new Float32Array(POINTS * 2),
       prev: new Float32Array(POINTS * 2),
+      drawn: new Float32Array(POINTS * 2),
       rest: 0,
       offset: 0,
       slack: 1,

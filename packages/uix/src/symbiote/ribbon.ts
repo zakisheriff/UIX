@@ -31,7 +31,15 @@ export class RibbonMesh {
       const span = s.rest * (POINTS - 1);
       if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
       this.sample(s.p, s.kinks, s.kind === "hair" ? Math.min(0.035 * H, span * 0.03) : 0);
-      if (s.kind === "main") this.relax(6);
+      if (s.kind === "main") {
+        this.relax(6);
+        for (let i = 0; i < POINTS; i++) {
+          s.drawn[i * 2] = this.xs[i * SUB];
+          s.drawn[i * 2 + 1] = this.ys[i * SUB];
+        }
+      } else {
+        this.pin(field.strands[s.from[0]].drawn, s.from[1], field.strands[s.to[0]].drawn, s.to[1]);
+      }
       this.emit(pad, (t) => {
         if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
         const along = (t * span) / H;
@@ -77,6 +85,20 @@ export class RibbonMesh {
         this.xs[j] = p[a] * w0 + p[b] * w1 + p[c] * w2 + p[d] * w3 + r;
         this.ys[j] = p[a + 1] * w0 + p[b + 1] * w1 + p[c + 1] * w2 + p[d + 1] * w3 - r * 0.6;
       }
+    }
+  }
+
+  /** Shift a hair so both tips sit on the strands as drawn, not as simulated. */
+  private pin(a: Float32Array, i: number, b: Float32Array, j: number) {
+    const { xs, ys } = this;
+    const end = SAMPLES - 1;
+    const ax = a[i * 2] - xs[0];
+    const ay = a[i * 2 + 1] - ys[0];
+    const bx = b[j * 2] - xs[end];
+    const by = b[j * 2 + 1] - ys[end];
+    for (let k = 0; k <= end; k++) {
+      xs[k] += lerp(ax, bx, k / end);
+      ys[k] += lerp(ay, by, k / end);
     }
   }
 
