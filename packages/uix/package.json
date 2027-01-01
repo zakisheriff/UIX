@@ -1,9 +1,10 @@
 {
   "name": "@zakisheriff/uix",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Physical, tactile React components rendered with WebGL.",
   "license": "MIT",
   "author": "zakisheriff",
+  "homepage": "https://uix.theatom.lk",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zakisheriff/UIX.git",
