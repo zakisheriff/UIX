@@ -32,9 +32,10 @@ export default function Page() {
             <h1 className="title">Components</h1>
             <p className="count">2 components</p>
           </div>
-          <CopyButton value={INSTALL} mono>
-            {INSTALL}
-          </CopyButton>
+          <div className="install">
+            <code>{INSTALL}</code>
+            <CopyButton value={INSTALL}>Copy</CopyButton>
+          </div>
         </div>
         <div className="grid">
           <Card name="Symbiote Button" category="Buttons" code={SYMBIOTE}>
