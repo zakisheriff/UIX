@@ -28,8 +28,8 @@ export interface SymbioteButtonProps extends Omit<ButtonHTMLAttributes<HTMLButto
   /** Shown over the goo once it has covered the page. */
   releaseLabel?: string;
   /**
-   * Area the goo can stretch across. It is clipped to this element and the
-   * pointer becomes a glove inside it. Defaults to the button's parent.
+   * Area in which the pointer becomes a glove and the goo follows it. Give it
+   * `overflow: hidden` if nothing should be drawn past its edge. Defaults to the button's parent.
    * The element must be positioned (`position: relative`).
    */
   boundsRef?: RefObject<HTMLElement | null>;
@@ -91,11 +91,14 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     let focused = false;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pill = new Pill(1, 1);
-    let width = 0;
-    let height = 0;
+    let canvasWidth = 0;
+    let canvasHeight = 0;
     let centerX = 0;
     let centerY = 0;
     let dpr = 1;
+    // How far the drawing runs past the bounds, so a glove at the edge stays whole.
+    let bleedX = 0;
+    let bleedY = 0;
     let x = 0;
     let y = 0;
     let held = false;
@@ -113,6 +116,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       const body = new Pill(Math.max(0, halfWidth - radius), radius);
       const cx = centerX + press.leanX.value;
       const cy = centerY + press.leanY.value;
+      const spill = { centerX: cx + bleedX, centerY: cy + bleedY };
       strands.update(dt, body, x - cx, y - cy, held);
       const dx = x - cx - Math.max(-body.half, Math.min(body.half, x - cx));
       const over = held && Math.hypot(dx, y - cy) < body.radius;
@@ -121,11 +125,10 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       const goal = second && latest.current.hoverLabel ? 1 : 0;
       swap = calm.matches ? goal : swap + Math.sign(goal - swap) * Math.min(Math.abs(goal - swap), dt / 0.28);
       renderer.draw(strands, {
-        width,
-        height,
+        width: canvasWidth,
+        height: canvasHeight,
         dpr,
-        centerX: cx,
-        centerY: cy,
+        ...spill,
         pill: body,
         tipX: x - cx,
         tipY: y - cy,
@@ -147,17 +150,23 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       const c = canvas.offsetParent?.getBoundingClientRect() ?? r;
       const border = canvas.offsetParent as HTMLElement | null;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = r.width;
-      height = r.height;
+      // Never past the page itself, which would add scrollbars.
+      const page = document.body.getBoundingClientRect();
+      const spare = b.height * 2.4;
+      const room = (space: number) => Math.round(Math.max(0, Math.min(spare, space)));
+      bleedX = room(r.left);
+      bleedY = room(r.top + window.scrollY);
+      canvasWidth = r.width + bleedX + room(document.documentElement.clientWidth - r.right);
+      canvasHeight = r.height + bleedY + room(page.bottom - r.bottom);
       centerX = b.left - r.left + b.width / 2;
       centerY = b.top - r.top + b.height / 2;
       const radius = b.height / 2;
       pill = new Pill(Math.max(0, b.width / 2 - radius), radius);
       pillRef.current = pill;
-      canvas.style.left = `${r.left - c.left - (border?.clientLeft ?? 0)}px`;
-      canvas.style.top = `${r.top - c.top - (border?.clientTop ?? 0)}px`;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      canvas.style.left = `${r.left - bleedX - c.left - (border?.clientLeft ?? 0)}px`;
+      canvas.style.top = `${r.top - bleedY - c.top - (border?.clientTop ?? 0)}px`;
+      canvas.style.width = `${canvasWidth}px`;
+      canvas.style.height = `${canvasHeight}px`;
       renderer.setLabels(drawLabel(button, dpr), drawLabel(button, dpr, latest.current.hoverLabel ?? button.textContent ?? ""));
       settled = 0;
       loop.wake();

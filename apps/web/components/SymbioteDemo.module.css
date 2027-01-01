@@ -1,4 +1,4 @@
-/* Runs to the edges of the window, so the goo is never cut off by a box. */
+/* Runs to the edges of the window, and nothing clips the goo. */
 .stage {
   position: relative;
   display: grid;
@@ -6,7 +6,6 @@
   width: 100vw;
   height: clamp(360px, 56vh, 620px);
   margin-left: calc(50% - 50vw);
-  overflow: hidden;
   touch-action: pan-y;
 }
 
