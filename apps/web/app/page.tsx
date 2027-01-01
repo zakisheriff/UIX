@@ -19,7 +19,6 @@ export default function Page() {
       </header>
       <main className="main">
         <div className="intro">
-          <h1 className="title">Components</h1>
           <div className="install">
             <code>{INSTALL}</code>
             <CopyButton value={INSTALL} variant="filled" size="sm">Copy</CopyButton>
@@ -29,7 +28,7 @@ export default function Page() {
           <SymbioteDemo />
           <div className="meta">
             <div>
-              <h2 className="name">Symbiote Button</h2>
+              <h1 className="name">Symbiote Button</h1>
               <p className="category">Buttons</p>
             </div>
             <CopyButton value={SYMBIOTE}>Copy code</CopyButton>
