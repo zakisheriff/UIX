@@ -7,10 +7,9 @@ interface Props {
   /** Text placed on the clipboard. */
   value: string;
   children: string;
-  mono?: boolean;
 }
 
-export function CopyButton({ value, children, mono }: Props) {
+export function CopyButton({ value, children }: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -22,13 +21,10 @@ export function CopyButton({ value, children, mono }: Props) {
   return (
     <button
       type="button"
-      className={mono ? `${styles.copy} ${styles.mono}` : styles.copy}
+      className={styles.copy}
       onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true), () => {})}
     >
-      {children}
-      <span className={styles.state} aria-live="polite">
-        {copied ? "Copied" : "Copy"}
-      </span>
+      <span aria-live="polite">{copied ? "Copied" : children}</span>
     </button>
   );
 }
