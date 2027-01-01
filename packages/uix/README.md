@@ -22,12 +22,13 @@ import { SymbioteButton } from "@zakisheriff/uix";
 | --- | --- | --- |
 | `children` | `string` | |
 | `hoverLabel` | `string` | |
+| `againLabel` | `string` | |
 | `spread` | `boolean` | `false` |
 | `onSpreadChange` | `(open: boolean) => void` | |
 | `releaseLabel` | `string` | `"tap to let go"` |
 | `boundsRef` | `RefObject<HTMLElement>` | the parent |
 
-With `spread`, a click lets the goo out over the whole page. Click again, or press Escape, to call it back.
+`againLabel` replaces `children` after the first spread. With `spread`, a click lets the goo out over the whole page. Click again, or press Escape, to call it back.
 
 The goo stretches across the button's parent, which must be positioned. Pass `boundsRef` to use another element. Every native button prop works, and the whole button scales with `style={{ fontSize }}`.
 

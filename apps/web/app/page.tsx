@@ -7,7 +7,7 @@ const INSTALL = "npm install @zakisheriff/uix";
 const SYMBIOTE = `import { SymbioteButton } from "@zakisheriff/uix";
 
 <div style={{ position: "relative", height: 480, display: "grid", placeItems: "center" }}>
-  <SymbioteButton hoverLabel="tap me" spread>come near me</SymbioteButton>
+  <SymbioteButton hoverLabel="tap me" againLabel="come tap again" spread>come near me</SymbioteButton>
 </div>`;
 
 export default function Page() {

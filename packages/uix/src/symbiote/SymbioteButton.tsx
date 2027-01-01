@@ -21,6 +21,8 @@ export interface SymbioteButtonProps extends Omit<ButtonHTMLAttributes<HTMLButto
   children: string;
   /** Text while the pointer is on the button. Keep it shorter than `children`. */
   hoverLabel?: string;
+  /** Replaces `children` once the goo has been out. Needs `spread`. */
+  againLabel?: string;
   /** On click, let the goo out over the whole page. Click again, or press Escape, to call it back. */
   spread?: boolean;
   /** Called when the goo starts to spread and when it starts to retreat. */
@@ -60,15 +62,18 @@ const base: CSSProperties = {
 
 /** A pill of black goo that clings to the pointer and stretches after it. */
 export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>(function SymbioteButton(
-  { children, hoverLabel, spread = false, onSpreadChange, releaseLabel = "tap to let go", boundsRef, style, onClick, ...rest },
+  { children, hoverLabel, againLabel, spread = false, onSpreadChange, releaseLabel = "tap to let go", boundsRef, style, onClick, ...rest },
   ref,
 ) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const relabel = useRef<() => void>(() => {});
   const takeover = useRef<ReturnType<typeof createTakeover>>(null);
-  const latest = useRef({ hoverLabel, onSpreadChange, releaseLabel });
-  latest.current = { hoverLabel, onSpreadChange, releaseLabel };
+  const [used, setUsed] = useState(false);
+  const resting = used && againLabel ? againLabel : children;
+  const muted = useRef(false);
+  const latest = useRef({ resting, hoverLabel, onSpreadChange, releaseLabel });
+  latest.current = { resting, hoverLabel, onSpreadChange, releaseLabel };
   const pillRef = useRef(new Pill(1, 1));
   const [live, setLive] = useState(false);
   useImperativeHandle(ref, () => buttonRef.current!);
@@ -122,7 +127,9 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       const over = held && Math.hypot(dx, y - cy) < body.radius;
       // Nothing hovers on a touch screen, so there the button takes turns.
       const second = over || press.down || focused || (touch.matches && time % 5 > 2.6);
-      const goal = second && latest.current.hoverLabel ? 1 : 0;
+      // Right after a tap the resting label gets its turn, until the pointer leaves.
+      if (held && !over) muted.current = false;
+      const goal = second && !muted.current && latest.current.hoverLabel ? 1 : 0;
       swap = calm.matches ? goal : swap + Math.sign(goal - swap) * Math.min(Math.abs(goal - swap), dt / 0.75);
       renderer.draw(strands, {
         width: canvasWidth,
@@ -167,7 +174,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       canvas.style.top = `${r.top - bleedY - c.top - (border?.clientTop ?? 0)}px`;
       canvas.style.width = `${canvasWidth}px`;
       canvas.style.height = `${canvasHeight}px`;
-      renderer.setLabels(drawLabel(button, dpr), drawLabel(button, dpr, latest.current.hoverLabel ?? button.textContent ?? ""));
+      renderer.setLabels(drawLabel(button, dpr, latest.current.resting), drawLabel(button, dpr, latest.current.hoverLabel ?? latest.current.resting));
       settled = 0;
       loop.wake();
     };
@@ -278,7 +285,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     };
   }, [boundsRef]);
 
-  useEffect(() => relabel.current(), [children, hoverLabel]);
+  useEffect(() => relabel.current(), [resting, children, hoverLabel]);
 
   // Built ahead of the first click, so the goo bursts out without a pause.
   useEffect(() => {
@@ -288,7 +295,13 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
         button: buttonRef.current!,
         pill: () => pillRef.current,
         hint: latest.current.releaseLabel,
-        onChange: (open) => latest.current.onSpreadChange?.(open),
+        onChange: (open) => {
+          if (open) {
+            muted.current = !matchMedia("(hover: none)").matches;
+            setUsed(true);
+          }
+          latest.current.onSpreadChange?.(open);
+        },
       });
     };
     const id = setTimeout(build, 400);
@@ -305,6 +318,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       <button
         ref={buttonRef}
         type="button"
+        aria-label={resting === children ? undefined : resting}
         {...rest}
         onClick={(e) => {
           onClick?.(e);
