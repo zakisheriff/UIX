@@ -14,9 +14,20 @@ A pill of black goo that clings to the pointer and stretches after it.
 import { SymbioteButton } from "@zakisheriff/uix";
 
 <div style={{ position: "relative", height: 480, display: "grid", placeItems: "center", overflow: "hidden" }}>
-  <SymbioteButton onClick={() => {}}>let’s collaborate</SymbioteButton>
+  <SymbioteButton hoverLabel="tap me" spread>come near me</SymbioteButton>
 </div>;
 ```
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `children` | `string` | |
+| `hoverLabel` | `string` | |
+| `spread` | `boolean` | `false` |
+| `onSpreadChange` | `(open: boolean) => void` | |
+| `releaseLabel` | `string` | `"tap to let go"` |
+| `boundsRef` | `RefObject<HTMLElement>` | the parent |
+
+With `spread`, a click lets the goo out over the whole page. Click again, or press Escape, to call it back.
 
 The goo stretches across the button's parent, which must be positioned. Pass `boundsRef` to use another element. Every native button prop works, and the whole button scales with `style={{ fontSize }}`.
 
