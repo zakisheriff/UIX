@@ -179,8 +179,8 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
 
   // Pulled upwards, the wet skin catches the key light in broken streaks.
   float lift = pull * smoothstep(0.0, -0.3, uBump.y / H) * smoothstep(0.62, 0.1, r);
-  float wet = noise(vec2(q.x * 7.0 + 3.0, q.y * 15.0 - uStretch));
-  v += lift * 0.55 * smoothstep(0.74, 0.90, wet);
+  float wet = noise(mat2(0.8, 0.6, -0.6, 0.8) * k * vec2(8.0, 14.0) + 5.3);
+  v += lift * 0.38 * smoothstep(0.66, 0.95, wet);
   vec2 s = k - vec2(-0.08, 0.10 + 0.35 * k.x * k.x);
   v += lift * 0.8 * exp(-pow(s.y / 0.014, 2.0) - pow(s.x / 0.07, 2.0));
 
