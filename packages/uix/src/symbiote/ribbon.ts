@@ -53,7 +53,7 @@ export class RibbonMesh {
       this.xs[i] = centre[0] + (dx / d) * t * length;
       this.ys[i] = centre[1] + (dy / d) * t * length;
     }
-    this.emit(pad, (t) => lerp(0.36, 0.015, Math.pow(t, 0.72)) * H * grown * Math.min(1, field.stretch * 2));
+    this.emit(pad, (t) => lerp(0.5, 0.01, Math.pow(t, 0.62)) * H * grown * Math.min(1, field.stretch * 2));
   }
 
   private sample(p: Float32Array, kinks: Float32Array, rough: number) {
