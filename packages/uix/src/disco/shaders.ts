@@ -194,7 +194,7 @@ vec3 dayBall(vec3 n, Tile t, float grout) {
   // Tiles are very slightly bowed, so reflections slide across each face.
   m = normalize(m + (t.e * t.uv.x * t.size.x + t.s * t.uv.y * t.size.y) * 0.34);
   vec3 c = room(reflect(vec3(0.0, 0.0, -1.0), m), hash(t.id + 2.0));
-  c = mix(c, vec3(0.165, 0.150, 0.135), grout * 0.92);
+  c = mix(c, vec3(0.235, 0.215, 0.195), grout * 0.90);
   c *= mix(0.66, 1.0, smoothstep(0.0, 0.42, n.z));
   return c * (1.0 - 0.10 * smoothstep(0.0, 1.0, n.x * 0.6 + n.y * 0.7));
 }
@@ -254,7 +254,7 @@ void main() {
     vec2 gap = (0.5 - abs(t.uv)) * t.size * R;
     float squash = max(n.z, 0.25);
     float w = 0.75 / uScale / squash;
-    vec2 line = 1.0 - smoothstep(vec2(0.50), vec2(0.50 + w), gap);
+    vec2 line = 1.0 - smoothstep(vec2(0.22), vec2(0.40 + w), gap);
     float grout = max(line.x, line.y);
     vec3 day = uNight < 1.0 ? dayBall(n, t, grout) : vec3(0.0);
     vec3 night = uNight > 0.0 ? nightBall(n, t, grout) : vec3(0.0);
