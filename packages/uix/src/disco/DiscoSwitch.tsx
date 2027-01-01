@@ -96,7 +96,7 @@ export const DiscoSwitch = forwardRef<HTMLDivElement, DiscoSwitchProps>(function
       const roll = (s.value * 2 * SCENE.travel) / SCENE.ballRadius;
       const night = smoothstep(0.4, 1, s.value);
       ballMatrix(spin, -(idle + roll), lerp(0.02, -0.16, night), lerp(0.015, 0.05, night));
-      renderer.draw({ position: s.value, night, spin });
+      renderer.draw({ position: s.value, night, time: idle / 0.16, spin });
       return !calm.matches || Math.abs(s.velocity) > 1e-4 || Math.abs(s.value - target.current) > 1e-4;
     });
     loopRef.current = loop;

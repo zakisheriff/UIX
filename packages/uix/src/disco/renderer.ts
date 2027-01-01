@@ -6,6 +6,8 @@ export interface DiscoFrame {
   /** Ball position from 0 (off) to 1 (on). */
   position: number;
   night: number;
+  /** Seconds, for drifting colours. */
+  time: number;
   spin: Float32Array;
 }
 
@@ -21,7 +23,7 @@ export function createDiscoRenderer(canvas: HTMLCanvasElement) {
       canvas.width = width;
       canvas.height = height;
     },
-    draw({ position, night, spin }: DiscoFrame) {
+    draw({ position, night, time, spin }: DiscoFrame) {
       const { width, height } = canvas;
       gl.viewport(0, 0, width, height);
       gl.bindVertexArray(empty);
@@ -30,6 +32,7 @@ export function createDiscoRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1f(program.u("uScale"), sceneScale(width, height));
       gl.uniform1f(program.u("uBall"), (position * 2 - 1) * SCENE.travel);
       gl.uniform1f(program.u("uNight"), night);
+      gl.uniform1f(program.u("uTime"), time);
       gl.uniformMatrix3fv(program.u("uSpin"), false, spin);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

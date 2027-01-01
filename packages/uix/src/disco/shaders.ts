@@ -4,6 +4,7 @@ uniform vec2 uSize;      // px
 uniform float uScale;    // px per scene unit
 uniform float uBall;     // ball x, scene units
 uniform float uNight;    // 0 day, 1 night
+uniform float uTime;
 uniform mat3 uSpin;      // scene to ball space
 out vec4 o;
 
@@ -25,6 +26,8 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
              mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
+/** Fully saturated hue wheel. */
+vec3 hue(float h) { return clamp(abs(fract(h + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 float fbm(vec2 p) {
   float v = 0.0, a = 0.5;
   for (int i = 0; i < 4; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
@@ -71,7 +74,8 @@ float groove(vec2 p) {
  * could reach it, then walk back along that mirror's beam and test whether we
  * land on its face. Stretching, fanning and blur all fall out of the geometry.
  */
-float spots(vec2 p, vec3 L, float sharp) {
+/** x: brightness, y: a random number that stays with the mirror, for its colour. */
+vec2 spots(vec2 p, vec3 L, float sharp) {
   vec3 w = vec3(p - vec2(uBall, 0.0), -R * 0.92);
   vec3 h = vec3(0.0);
   vec3 n = vec3(0.0);
@@ -79,15 +83,15 @@ float spots(vec2 p, vec3 L, float sharp) {
     n = normalize(L + normalize(w - h) + 1e-4);
     h = n * R;
   }
-  if (dot(n, L) < 0.02) return 0.0;
+  if (dot(n, L) < 0.02) return vec2(0.0);
   Tile t = tileAt(n);
   vec2 j = (hash2(t.id + 5.0) - 0.5) * 0.030;
   vec3 m = normalize(t.n + t.e * j.x + t.s * j.y);
   vec3 r = reflect(-L, m);
-  if (r.z > -0.03) return 0.0;
+  if (r.z > -0.03) return vec2(0.0);
   vec3 q = w - t.n * R;
   float d = dot(q, m) / dot(r, m);
-  if (d < 0.0) return 0.0;
+  if (d < 0.0) return vec2(0.0);
   vec3 f = q - r * d;
   vec2 u = vec2(dot(f, t.e), dot(f, t.s)) / (t.size * R * 0.5 * (1.05 + d / R * 0.27));
   float soft = (0.06 + d / R * 0.050) * sharp;
@@ -96,7 +100,7 @@ float spots(vec2 p, vec3 L, float sharp) {
   float strength = smoothstep(0.04, 0.22, life) * mix(0.45, 1.0, hash(t.id + 8.1));
   strength *= 1.0 / (1.0 + pow(d / R / 6.0, 2.0));
   strength *= mix(0.35, 1.0, smoothstep(0.12, 0.55, dot(m, L)));
-  return k.x * k.y * strength * smoothstep(0.03, 0.14, -r.z);
+  return vec2(k.x * k.y * strength * smoothstep(0.03, 0.14, -r.z), hash(t.id + 4.4));
 }
 `;
 
@@ -146,9 +150,14 @@ vec3 dayWall(vec2 p) {
   float fallen = 1.0 - smoothstep(-blur, blur, body);
   c = mix(c, c * vec3(0.440, 0.458, 0.480), fallen * mix(1.0, 0.72, along / 136.0));
 
-  float s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.5);
-  float lifted = mix(1.0, 1.6, max(inside * shade, fallen * 0.5));
-  c += vec3(0.105, 0.092, 0.060) * s * lifted;
+  // Sunlight split by the mirrors: prism colours that fan round the ball.
+  float fan = atan(q.y, q.x) / TAU;
+  vec2 s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.3);
+  vec2 s2 = spots(p, normalize(vec3(0.62, -0.30, 0.66)), 1.3);
+  vec3 k1 = mix(vec3(1.0), hue(fan * 1.0 + s.y * 0.38 + uTime * 0.05), 0.86);
+  vec3 k2 = mix(vec3(1.0), hue(fan * 1.0 + s2.y * 0.38 + 0.45 + uTime * 0.05), 0.86);
+  c = mix(c, c * k1 * 0.72 + k1 * 0.30, s.x * 0.92);
+  c = mix(c, c * k2 * 0.72 + k2 * 0.30, s2.x * 0.66);
   return c;
 }
 
@@ -163,12 +172,22 @@ vec3 nightWall(vec2 p) {
   vec2 q = p - vec2(uBall, 0.0);
   c *= 1.0 - 0.45 * (1.0 - smoothstep(-20.0, 46.0, length(q - vec2(12.0, 22.0)) - R));
 
-  float pink = spots(p, normalize(vec3(-0.766, -0.400, 0.50)), 1.0);
-  float blue = spots(p, normalize(vec3(0.690, 0.430, 0.58)), 1.0);
-  float white = spots(p, normalize(vec3(0.400, -0.700, 0.60)), 1.0);
-  c = mix(c, vec3(0.700, 0.680, 0.740), white * 0.74);
-  c = mix(c, vec3(0.330, 0.460, 0.930), blue * 0.86);
-  c = mix(c, vec3(0.820, 0.290, 0.680), pink * 0.84);
+  // Coloured haze from the lamps, strongest near the ball.
+  float haze = exp(-pow(max(length(q) - R, 0.0) / 210.0, 1.3));
+  vec2 to = q / max(length(q), 1.0);
+  c += vec3(0.46, 0.03, 0.30) * haze * smoothstep(-0.3, 1.0, dot(to, normalize(vec2(-1.0, -0.1)))) * 0.62;
+  c += vec3(0.03, 0.18, 0.60) * haze * smoothstep(-0.3, 1.0, dot(to, normalize(vec2(0.8, 0.6)))) * 0.62;
+  c += vec3(0.42, 0.20, 0.03) * haze * smoothstep(0.0, 1.0, dot(to, normalize(vec2(0.35, -1.0)))) * 0.42;
+
+  vec2 pink = spots(p, normalize(vec3(-0.766, -0.400, 0.50)), 1.0);
+  vec2 blue = spots(p, normalize(vec3(0.690, 0.430, 0.58)), 1.0);
+  vec2 gold = spots(p, normalize(vec3(0.400, -0.700, 0.60)), 1.0);
+  vec3 warm = gold.y < 0.45 ? vec3(1.00, 0.76, 0.16) : gold.y < 0.75 ? vec3(0.20, 1.00, 0.56) : vec3(1.00, 0.95, 0.86);
+  vec3 cool = blue.y < 0.50 ? vec3(0.16, 0.42, 1.00) : blue.y < 0.82 ? vec3(0.05, 0.90, 1.00) : vec3(0.52, 0.26, 1.00);
+  vec3 hot = pink.y < 0.62 ? vec3(1.00, 0.14, 0.66) : pink.y < 0.84 ? vec3(1.00, 0.36, 0.14) : vec3(0.78, 0.20, 1.00);
+  c = mix(c, warm, gold.x * 0.90);
+  c = mix(c, cool, blue.x * 0.94);
+  c = mix(c, hot, pink.x * 0.94);
   return c;
 }
 
@@ -195,6 +214,12 @@ vec3 dayBall(vec3 n, Tile t, float grout) {
   // Tiles are very slightly bowed, so reflections slide across each face.
   m = normalize(m + (t.e * t.uv.x * t.size.x + t.s * t.uv.y * t.size.y) * 0.34);
   vec3 c = room(reflect(vec3(0.0, 0.0, -1.0), m), flatZ, hash(t.id + 2.0));
+  // Dichroic coating: each mirror leans to its own colour as it turns.
+  vec3 film = hue(t.n.x * 0.55 - t.n.y * 0.45 + hash(t.id + 7.0) * 0.30 + uTime * 0.07);
+  float bright = dot(c, vec3(0.30, 0.59, 0.11));
+  c = mix(c, film * (bright * 1.15 + 0.10) + bright * 0.16, mix(0.72, 0.42, smoothstep(0.55, 0.95, length(n.xy))));
+  float spark = smoothstep(0.90, 1.0, sin(uTime * 1.7 + hash(t.id + 3.0) * TAU)) * step(0.72, hash(t.id + 9.0));
+  c = mix(c, mix(film, vec3(1.0), 0.55), spark * smoothstep(0.2, 0.7, n.z));
   c = mix(c, vec3(0.235, 0.215, 0.195), grout * 0.90);
   c *= mix(0.66, 1.0, smoothstep(0.0, 0.42, n.z));
   return c * (1.0 - 0.10 * smoothstep(0.0, 1.0, n.x * 0.6 + n.y * 0.7));
@@ -222,6 +247,12 @@ vec3 nightBall(vec3 n, Tile t, float grout) {
   c *= 0.70 + 0.52 * pick;
   c += vec3(0.25, 0.25, 0.24) * smoothstep(0.935, 0.975, hash(t.id + 6.0)) * (0.5 + t.uv.x);
   c *= mix(1.0, 0.50, smoothstep(0.25, 1.0, n.y)) * mix(0.55, 1.0, smoothstep(0.0, 0.50, n.z));
+  // Every mirror picks up one of the lamps, and some flash as they line up.
+  vec3 film = hue(0.86 - t.n.x * 0.24 + t.n.y * 0.10 + (hash(t.id + 7.0) - 0.5) * 0.42 + uTime * 0.05);
+  float bright = dot(c, vec3(0.30, 0.59, 0.11));
+  c = mix(c, film * (bright * 1.75 + 0.05) + bright * 0.10, 0.74);
+  float spark = smoothstep(0.84, 1.0, sin(uTime * 2.3 + hash(t.id + 3.0) * TAU)) * step(0.60, hash(t.id + 9.0));
+  c = mix(c, mix(film, vec3(1.0), 0.35), spark * smoothstep(0.1, 0.6, n.z));
   c = mix(c, vec3(0.075, 0.062, 0.082), grout * 0.86);
 
   float face = 1.0 - grout * 0.75;
