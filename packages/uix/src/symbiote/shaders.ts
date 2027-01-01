@@ -18,10 +18,13 @@ export const FIELD_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 v;
 uniform float uK;
+uniform float uHair;
 out vec4 o;
 void main() {
   float d = abs(v.x) - v.y;
-  o = vec4(exp(-uK * max(d, -7.0 / uK)), 0.0, 0.0, 1.0);
+  // Red is summed for the smooth union. Alpha keeps the nearest hair, unblended.
+  float f = exp(-uK * max(d, -7.0 / uK));
+  o = vec4(f * (1.0 - uHair), 0.0, 0.0, f * uHair);
 }`;
 
 const SHAPE = `
@@ -34,12 +37,16 @@ uniform float uDpr;
 float pill(vec2 p) {
   return length(vec2(max(abs(p.x) - uPill.x, 0.0), p.y)) - uPill.y;
 }
-float strandsAt(ivec2 c) {
-  return -log(max(texelFetch(uField, clamp(c, ivec2(0), textureSize(uField, 0) - 1), 0).r, 1e-6)) / uK;
+vec2 strandsAt(ivec2 c) {
+  vec4 f = texelFetch(uField, clamp(c, ivec2(0), textureSize(uField, 0) - 1), 0);
+  return -log(max(f.ra, vec2(1e-6))) / uK;
 }
 float smoothUnion(float a, float b) {
   float m = min(a, b);
   return m - log(exp(-uK * (a - m)) + exp(-uK * (b - m))) / uK;
+}
+float unite(vec2 strands, float body) {
+  return min(smoothUnion(strands.x, body), strands.y);
 }
 `;
 
@@ -52,7 +59,7 @@ out vec4 o;
 void main() {
   vec2 uv = gl_FragCoord.xy / uTarget;
   vec2 p = vec2(uv.x, 1.0 - uv.y) * uSize - uCenter;
-  float d = smoothUnion(strandsAt(ivec2(uv * vec2(textureSize(uField, 0)))), pill(p));
+  float d = unite(strandsAt(ivec2(uv * vec2(textureSize(uField, 0)))), pill(p));
   o = vec4(clamp(0.5 - d * 0.5, 0.0, 1.0));
 }`;
 
@@ -108,7 +115,7 @@ void over(inout vec4 dst, vec3 rgb, float a) {
   dst = vec4(rgb * a, a) + dst * (1.0 - a);
 }
 float dist(ivec2 c, vec2 p) {
-  return smoothUnion(strandsAt(c), pill(p));
+  return unite(strandsAt(c), pill(p));
 }
 
 /** Black glass: everything is measured in button heights. */
@@ -194,8 +201,8 @@ void main() {
   over(color, vec3(0.105, 0.10, 0.125), shade * 0.27);
 
   float body = pill(p);
-  float strands = strandsAt(c);
-  float d = smoothUnion(strands, body);
+  vec2 strands = strandsAt(c);
+  float d = unite(strands, body);
   float goo = clamp(0.5 - d * uDpr, 0.0, 1.0);
   vec3 gooColor = vec3(0.0);
   if (goo > 0.0) {
@@ -251,7 +258,7 @@ void main() {
     over(color, ink, glove.a * uHandOn);
 
     // Strands still run across the front of the fingers.
-    float front2 = clamp(0.5 - strands * uDpr, 0.0, 1.0) * smoothstep(-0.02, 0.06, body / H);
+    float front2 = clamp(0.5 - min(strands.x, strands.y) * uDpr, 0.0, 1.0) * smoothstep(-0.02, 0.06, body / H);
     over(color, vec3(0.030, 0.028, 0.034), front2);
 
     over(color, cuff.rgb / max(cuff.a, 1e-3), cuff.a * uHandOn);

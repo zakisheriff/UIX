@@ -13,6 +13,8 @@ export const STRIDE = 4;
 export class RibbonMesh {
   data = new Float32Array(0);
   count = 0;
+  /** First vertex of the hairs, which are drawn after everything else. */
+  hairStart = 0;
   private xs = new Float32Array(SAMPLES);
   private ys = new Float32Array(SAMPLES);
 
@@ -20,10 +22,13 @@ export class RibbonMesh {
     const size = (field.strands.length + 1) * (SAMPLES * 2 + 2) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
     this.count = 0;
+    this.hairStart = 0;
     const tension = 1 / (1 + field.stretch * 0.16);
     const grown = Math.min(1, field.attach * 1.6);
 
+    this.membrane(field, H, pad, grown);
     for (const s of field.strands) {
+      if (s.kind === "hair" && !this.hairStart) this.hairStart = this.count;
       this.sample(s.p, s.kinks, s.kind === "hair" ? 0.035 * H : 0);
       const span = s.rest * (POINTS - 1);
       this.emit(pad, (t) => {
@@ -34,7 +39,6 @@ export class RibbonMesh {
         return (foot + s.radius * tension + grip) * H * grown;
       });
     }
-    this.membrane(field, H, pad, grown);
   }
 
   /** The web of skin that leans out of the pill towards the glove. */
