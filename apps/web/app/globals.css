@@ -96,6 +96,14 @@ a {
   pointer-events: auto;
 }
 
+/* Safari colours the strip behind the clock like whatever is pinned below it,
+   and keeps a stale colour if that is see-through. */
+@media (hover: none) {
+  .header {
+    background-color: var(--page);
+  }
+}
+
 .main {
   max-width: 1240px;
   margin: 0 auto;
