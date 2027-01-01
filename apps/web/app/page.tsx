@@ -1,3 +1,4 @@
+import { GlassButton } from "@zakisheriff/liquid-glass";
 import { Card } from "../components/Card";
 import { CopyButton } from "../components/CopyButton";
 import { DiscoDemo } from "../components/DiscoDemo";
@@ -19,12 +20,8 @@ export default function Page() {
   return (
     <>
       <header className="header">
-        <a className="wordmark" href="/">
-          UIX
-        </a>
-        <a className="source" href="https://github.com/zakisheriff/UIX">
-          GitHub
-        </a>
+        <GlassButton href="/">UIX</GlassButton>
+        <GlassButton href="https://github.com/zakisheriff/UIX">GitHub</GlassButton>
       </header>
       <main className="main">
         <div className="intro">

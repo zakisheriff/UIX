@@ -42,22 +42,15 @@ a {
   justify-content: space-between;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 20px 24px;
+  padding: 16px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  pointer-events: none;
 }
 
-.wordmark {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.source {
-  padding: 9px 16px;
-  border-radius: 12px;
-  background: #000;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 500;
+.header > * {
+  pointer-events: auto;
 }
 
 .main {
