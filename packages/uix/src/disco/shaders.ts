@@ -140,11 +140,11 @@ vec3 dayWall(vec2 p) {
   // Shadow thrown by the ball, softer the further it falls.
   vec2 q = p - vec2(uBall, 0.0);
   vec2 dir = normalize(vec2(1.0, 1.06));
-  float along = clamp(dot(q, dir), 0.0, 128.0);
+  float along = clamp(dot(q, dir), 0.0, 136.0);
   float blur = 9.0 + along * 0.36;
-  float body = length(q - dir * along) - (R - along * 0.10);
+  float body = length(q - dir * along) - (R - along * 0.17);
   float fallen = 1.0 - smoothstep(-blur, blur, body);
-  c = mix(c, c * vec3(0.415, 0.440, 0.462), fallen * 0.96);
+  c = mix(c, c * vec3(0.440, 0.458, 0.480), fallen * mix(1.0, 0.72, along / 136.0));
 
   float s = spots(p, normalize(vec3(-0.50, -0.56, 0.66)), 1.5);
   float lifted = mix(1.0, 1.6, max(inside * shade, fallen * 0.5));
