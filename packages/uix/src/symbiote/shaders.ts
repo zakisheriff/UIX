@@ -133,12 +133,12 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   float v = 0.040;
   v = mix(v, 0.066, smoothstep(-0.17, -0.45, q.y));
   v = mix(v, 0.064, smoothstep(0.02, 0.12, q.y));
-  v += 0.030 * smoothstep(0.16, 0.40, q.y) + 0.085 * smoothstep(0.38, 0.49, q.y);
+  v += 0.030 * smoothstep(0.16, 0.40, q.y) + 0.11 * smoothstep(0.38, 0.49, q.y);
 
   // Long soft reflection above the label, and the dark slab under it.
-  float span = 1.0 - smoothstep(L - 0.08, L + 0.12, abs(q.x));
-  v += 0.030 * band(-0.145, -0.075, 0.022, q.y) * span;
-  v *= 1.0 - 0.85 * band(-0.065, 0.10, 0.02, q.y) * (1.0 - smoothstep(L - 0.02, L + 0.03, abs(q.x)));
+  float span = 1.0 - smoothstep(L + 0.02, L + 0.20, abs(q.x));
+  v += 0.045 * band(-0.145, -0.075, 0.022, q.y) * span;
+  v *= 1.0 - 0.85 * band(-0.065, 0.10, 0.02, q.y) * (1.0 - smoothstep(L + 0.11, L + 0.16, abs(q.x)));
   v *= 1.0 - 0.45 * band(-0.26, -0.15, 0.04, q.y);
 
   // Curved ends pick up a broad grey glow low down and go black up high.
@@ -160,10 +160,10 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   v = mix(v, 0.95, rim);
 
   // Key light and its weak partner on the right.
-  vec2 a = q - vec2(-L - 0.005, -0.205);
+  vec2 a = q - vec2(-L - 0.11, -0.21);
   a = vec2(a.x + a.y * 0.25, a.y * 1.15);
   v += 1.15 * exp(-dot(a, a) / 0.0011) + 0.10 * exp(-dot(a, a) / 0.007);
-  vec2 b = q - vec2(L + 0.03, -0.085);
+  vec2 b = q - vec2(L + 0.147, -0.09);
   v += 0.42 * exp(-dot(b, b) / 0.00075);
 
   // The knuckle that pushes out where the goo is being pulled.
