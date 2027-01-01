@@ -105,9 +105,12 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
         gl.uniform2f(fieldPass.u("uCenter"), f.centerX, f.centerY);
         gl.uniform2f(fieldPass.u("uSize"), f.width, f.height);
         gl.uniform1f(fieldPass.u("uK"), k);
-        gl.uniform1f(fieldPass.u("uHair"), 0);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, mesh.hairStart);
-        gl.uniform1f(fieldPass.u("uHair"), 1);
+        gl.uniform1f(fieldPass.u("uLayer"), 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, mesh.strandStart, mesh.hairStart - mesh.strandStart);
+        gl.blendEquation(gl.MAX);
+        gl.uniform1f(fieldPass.u("uLayer"), 2);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, mesh.strandStart);
+        gl.uniform1f(fieldPass.u("uLayer"), 1);
         gl.drawArrays(gl.TRIANGLE_STRIP, mesh.hairStart, mesh.count - mesh.hairStart);
         gl.disable(gl.BLEND);
       }

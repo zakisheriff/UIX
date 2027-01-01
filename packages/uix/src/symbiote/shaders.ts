@@ -19,13 +19,14 @@ export const FIELD_FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 v;
 uniform float uK;
-uniform float uHair;
+uniform float uLayer;   // 0 strands, 1 hairs, 2 limbs
 out vec4 o;
 void main() {
   float d = length(v.xz) - v.y;
-  // Red is summed for the smooth union. Alpha keeps the nearest hair, unblended.
+  // Red is summed for the smooth union. Green and alpha keep the nearest limb
+  // and hair, so a tight bend never adds to itself.
   float f = exp(-uK * max(d, -7.0 / uK));
-  o = vec4(f * (1.0 - uHair), 0.0, 0.0, f * uHair);
+  o = uLayer > 1.5 ? vec4(0.0, f, 0.0, 0.0) : uLayer > 0.5 ? vec4(0.0, 0.0, 0.0, f) : vec4(f, 0.0, 0.0, 0.0);
 }`;
 
 const SHAPE = `
@@ -61,7 +62,7 @@ float pill(vec2 p) {
 }
 vec2 strandsAt(ivec2 c) {
   vec4 f = texelFetch(uField, clamp(c, ivec2(0), textureSize(uField, 0) - 1), 0);
-  return -log(max(f.ra, vec2(1e-6))) / uK;
+  return -log(max(vec2(f.r + f.g, f.a), vec2(1e-6))) / uK;
 }
 float smoothUnion(float a, float b) {
   float m = min(a, b);
@@ -283,7 +284,7 @@ void main() {
   over(color, gooColor, goo);
 
   // The label floats on the liquid, so ripples bend it.
-  float wave = ripple(p) * 0.035 * H;
+  float wave = ripple(p) * 0.014 * H;
   vec2 away = p - uRipple.xy;
   vec2 lp = p - away / max(length(away), 1.0) * wave;
   vec2 l = (lp + vec2(uPill.x + uPill.y, uPill.y)) / vec2(2.0 * (uPill.x + uPill.y), H);

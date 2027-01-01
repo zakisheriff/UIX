@@ -17,6 +17,8 @@ export const STRIDE = 5;
 export class RibbonMesh {
   data = new Float32Array(0);
   count = 0;
+  /** First vertex of the strands. The limbs come before them. */
+  strandStart = 0;
   /** First vertex of the hairs, which are drawn after everything else. */
   hairStart = 0;
   private tendrils = new Tendrils();
@@ -36,7 +38,7 @@ export class RibbonMesh {
       const radius = this.tendrils.shape(t, time, pill, calm, this.xs, this.ys);
       if (radius) this.emit(pad, radius);
     }
-    this.hairStart = this.count;
+    this.strandStart = this.hairStart = this.count;
     if (field.attach <= 0) return;
 
     const normal = pill.at(field.anchor).ny;
