@@ -326,6 +326,10 @@ void main() {
     vec2 s1 = (art - vec2(200.0, 190.0)) / vec2(16.0, 70.0);
     vec2 s2 = (art - vec2(330.0, 470.0)) / vec2(36.0, 48.0);
     light += 0.10 * exp(-dot(s1, s1)) + 0.15 * exp(-dot(s2, s2));
+    // A wet edge, so a black glove still reads against the black body.
+    float edge = textureLod(uHand, left, 2.0).a;
+    float facing = clamp(0.55 + 2.2 * (hx * 0.6 + hy * 0.8), 0.0, 1.0);
+    light += 0.42 * band(0.50, 0.86, 0.10, edge) * facing * smoothstep(0.25, -0.05, body / H);
     ink = mix(ink, vec3(light, light * 0.97, light * 1.03), wet);
     over(color, ink, glove.a * uHandOn);
 

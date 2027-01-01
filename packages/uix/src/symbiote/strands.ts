@@ -119,9 +119,11 @@ export class StrandField {
     const reach = Math.max(0, pill.distance(cx, cy)) / H;
     this.stretch = lerp(this.stretch, held ? reach : 0, approach(held ? 30 : 9, dt));
 
-    // Goo creeps over the glove while it is pulled and is wiped off on the way home.
-    const wants = held ? smoothstep(0.12, 0.55, reach) : 0;
-    this.coat += (wants - this.coat) * approach(wants > this.coat ? 1.15 : 5.5, dt);
+    // Touching the body soaks the glove at once. Pulled away, goo only creeps up
+    // the strands, and what is already there stays.
+    const soaked = reach < 0.12;
+    const wants = held ? Math.max(this.coat, soaked ? 1 : smoothstep(0.12, 0.55, reach)) : 0;
+    this.coat += (wants - this.coat) * approach(!held ? 5.5 : soaked ? 4.5 : 1.15, dt);
 
     this.clock = Math.min(this.clock + dt, STEP * 6);
     while (this.clock >= STEP) {
