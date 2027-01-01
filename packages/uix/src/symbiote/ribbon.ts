@@ -44,7 +44,7 @@ export class RibbonMesh {
   /** The web of skin that leans out of the pill towards the glove. */
   private membrane(field: StrandField, H: number, pad: number, grown: number) {
     const centre = field.strands[4].p;
-    const length = Math.min(0.62, field.stretch * 0.55) * H;
+    const length = Math.min(0.8, field.stretch * 0.6) * H;
     const dx = centre[8] - centre[0];
     const dy = centre[9] - centre[1];
     const d = Math.hypot(dx, dy) || 1;
@@ -53,7 +53,7 @@ export class RibbonMesh {
       this.xs[i] = centre[0] + (dx / d) * t * length;
       this.ys[i] = centre[1] + (dy / d) * t * length;
     }
-    this.emit(pad, (t) => lerp(0.5, 0.01, Math.pow(t, 0.62)) * H * grown * Math.min(1, field.stretch * 2));
+    this.emit(pad, (t) => smoothstep(-0.05, 0.16, t) * lerp(0.64, 0.01, Math.pow(t, 0.6)) * H * grown * Math.min(1, field.stretch * 2));
   }
 
   private sample(p: Float32Array, kinks: Float32Array, rough: number) {
