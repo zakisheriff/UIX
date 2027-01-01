@@ -1,15 +1,15 @@
 "use client";
 
+import { GlassButton, type GlassButtonProps } from "@zakisheriff/liquid-glass";
 import { useEffect, useState } from "react";
-import styles from "./CopyButton.module.css";
 
-interface Props {
+interface Props extends Pick<GlassButtonProps, "variant" | "tint" | "size"> {
   /** Text placed on the clipboard. */
   value: string;
   children: string;
 }
 
-export function CopyButton({ value, children }: Props) {
+export function CopyButton({ value, children, ...glass }: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -19,12 +19,12 @@ export function CopyButton({ value, children }: Props) {
   }, [copied]);
 
   return (
-    <button
+    <GlassButton
       type="button"
-      className={styles.copy}
+      {...glass}
       onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true), () => {})}
     >
       <span aria-live="polite">{copied ? "Copied" : children}</span>
-    </button>
+    </GlassButton>
   );
 }
