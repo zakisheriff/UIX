@@ -67,7 +67,7 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
 
     draw(strands: StrandField, f: SymbioteFrame) {
       const H = f.pill.radius * 2;
-      const k = 26 / H;
+      const k = 36 / H;
       const w = Math.max(1, Math.round(f.width * f.dpr));
       const h = Math.max(1, Math.round(f.height * f.dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -86,7 +86,7 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (strands.attach > 0) {
-        mesh.build(strands, H, 5 / k);
+        mesh.build(strands, H, 4.5 / k);
         gl.bindVertexArray(ribbons);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, mesh.data.subarray(0, mesh.count * STRIDE), gl.DYNAMIC_DRAW);
