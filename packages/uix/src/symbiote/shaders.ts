@@ -138,7 +138,7 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   // Long soft reflection above the label, and the dark slab under it.
   float span = 1.0 - smoothstep(L + 0.02, L + 0.20, abs(q.x));
   v += 0.045 * band(-0.145, -0.075, 0.022, q.y) * span;
-  v *= 1.0 - 0.85 * band(-0.065, 0.10, 0.02, q.y) * (1.0 - smoothstep(L + 0.11, L + 0.16, abs(q.x)));
+  v *= 1.0 - 0.7 * band(-0.065, 0.10, 0.025, q.y) * (1.0 - smoothstep(L + 0.06, L + 0.20, abs(q.x)));
   v *= 1.0 - 0.45 * band(-0.26, -0.15, 0.04, q.y);
 
   // Curved ends pick up a broad grey glow low down and go black up high.
