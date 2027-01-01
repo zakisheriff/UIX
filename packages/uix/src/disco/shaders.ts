@@ -127,8 +127,8 @@ vec3 dayWall(vec2 p) {
   float facing = smoothstep(0.1, 0.9, dot(gn, normalize(vec2(0.55, 0.83))));
   float bevel = smoothstep(-21.0, -17.0, g);
   float seam = smoothstep(-27.0, -20.0, g) * (1.0 - smoothstep(-20.0, -15.0, g));
-  floorC = mix(floorC, wall * vec3(0.985, 0.975, 0.965), bevel * facing * (1.0 - shade));
-  floorC *= 1.0 - 0.075 * seam * facing;
+  floorC = mix(floorC, wall * vec3(1.015, 1.0, 0.985), bevel * facing * (1.0 - shade));
+  floorC *= 1.0 - 0.10 * seam * facing;
   floorC += 0.035 * smoothstep(-7.0, -2.0, g) * facing;
 
   // A thin bright edge just outside, and a soft roll over the top edge.
