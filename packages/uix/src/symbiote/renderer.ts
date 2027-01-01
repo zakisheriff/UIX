@@ -22,6 +22,8 @@ export interface SymbioteFrame {
   /** Button height at rest. The glove keeps this scale while the body swells. */
   restHeight: number;
   press: Press;
+  /** 0 shows the first label, 1 the second. */
+  swap: number;
 }
 
 export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
@@ -62,6 +64,7 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
   const handTexture = gl.createTexture()!;
   upload(handTexture, drawHandAtlas(), true);
   const labelTexture = gl.createTexture()!;
+  const altTexture = gl.createTexture()!;
 
   const bind = (unit: number, texture: WebGLTexture) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -71,7 +74,10 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
   const triangle = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   return {
-    setLabel: (source: HTMLCanvasElement) => upload(labelTexture, source, false),
+    setLabels(first: HTMLCanvasElement, second: HTMLCanvasElement) {
+      upload(labelTexture, first, false);
+      upload(altTexture, second, false);
+    },
 
     draw(strands: StrandField, f: SymbioteFrame) {
       const H = f.pill.radius * 2;
@@ -154,9 +160,12 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
       shape(composePass);
       bind(1, shadowA.texture);
       bind(2, labelTexture);
+      bind(4, altTexture);
       bind(3, handTexture);
       gl.uniform1i(composePass.u("uShadow"), 1);
       gl.uniform1i(composePass.u("uLabel"), 2);
+      gl.uniform1i(composePass.u("uAltLabel"), 4);
+      gl.uniform1f(composePass.u("uSwap"), f.swap);
       gl.uniform1i(composePass.u("uHand"), 3);
       const at = f.pill.at(strands.anchor);
       gl.uniform2f(composePass.u("uBump"), at.x - at.nx * H * 0.19, at.y - at.ny * H * 0.19);

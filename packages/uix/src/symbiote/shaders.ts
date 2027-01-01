@@ -114,6 +114,8 @@ ${SHAPE}
 uniform vec2 uSize;
 uniform sampler2D uShadow;
 uniform sampler2D uLabel;
+uniform sampler2D uAltLabel;
+uniform float uSwap;       // 0 first label, 1 second
 uniform sampler2D uHand;
 uniform vec2 uBump;       // bump centre relative to the pill
 uniform float uStretch;
@@ -289,7 +291,15 @@ void main() {
   vec2 lp = p - away / max(length(away), 1.0) * wave;
   vec2 l = (lp + vec2(uPill.x + uPill.y, uPill.y)) / vec2(2.0 * (uPill.x + uPill.y), H);
   if (all(greaterThan(l, vec2(0.0))) && all(lessThan(l, vec2(1.0))))
-    over(color, vec3(0.945, 0.935, 0.955), texture(uLabel, l).a);
+  {
+    // The old word sinks up into the goo while the new one rises from below.
+    float sink = smoothstep(0.0, 0.6, uSwap), rise = smoothstep(0.4, 1.0, uSwap);
+    float wobble = 0.05 * sin(l.x * 26.0 + uTime * 7.0);
+    vec2 a = l + vec2(0.0, sink * (0.20 + wobble));
+    vec2 b = l - vec2(0.0, (1.0 - rise) * (0.20 + wobble));
+    float ink = textureLod(uLabel, a, 0.0).a * (1.0 - sink) + textureLod(uAltLabel, b, 0.0).a * rise;
+    over(color, vec3(0.945, 0.935, 0.955), ink);
+  }
 
   if (inGlove) {
     vec2 left = vec2(g.x * 0.5, g.y);

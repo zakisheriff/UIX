@@ -1,5 +1,5 @@
 /** Paints the button's own text into a bitmap so the glove can pass in front of it. */
-export function drawLabel(button: HTMLElement, dpr: number) {
+export function drawLabel(button: HTMLElement, dpr: number, text = button.textContent ?? "") {
   const style = getComputedStyle(button);
   const width = button.offsetWidth;
   const height = button.offsetHeight;
@@ -13,7 +13,6 @@ export function drawLabel(button: HTMLElement, dpr: number) {
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   g.fillStyle = "#fff";
-  const text = button.textContent ?? "";
   const size = parseFloat(style.fontSize);
   // Negative tracking also trails the last glyph, so nudge back to true centre.
   const tracking = parseFloat(style.letterSpacing) || 0;

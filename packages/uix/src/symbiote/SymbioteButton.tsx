@@ -14,10 +14,19 @@ import { drawLabel } from "./label";
 import { Press } from "./press";
 import { createSymbioteRenderer } from "./renderer";
 import { StrandField } from "./strands";
+import { createTakeover } from "./takeover";
 
 export interface SymbioteButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Button text. */
   children: string;
+  /** Text while the pointer is on the button. Keep it shorter than `children`. */
+  hoverLabel?: string;
+  /** On click, let the goo out over the whole page. Click again, or press Escape, to call it back. */
+  spread?: boolean;
+  /** Called when the goo starts to spread and when it starts to retreat. */
+  onSpreadChange?: (open: boolean) => void;
+  /** Shown over the goo once it has covered the page. */
+  releaseLabel?: string;
   /**
    * Area the goo can stretch across. It is clipped to this element and the
    * pointer becomes a glove inside it. Defaults to the button's parent.
@@ -51,12 +60,16 @@ const base: CSSProperties = {
 
 /** A pill of black goo that clings to the pointer and stretches after it. */
 export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>(function SymbioteButton(
-  { children, boundsRef, style, ...rest },
+  { children, hoverLabel, spread = false, onSpreadChange, releaseLabel = "tap to let go", boundsRef, style, onClick, ...rest },
   ref,
 ) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const relabel = useRef<() => void>(() => {});
+  const takeover = useRef<ReturnType<typeof createTakeover>>(null);
+  const latest = useRef({ hoverLabel, onSpreadChange, releaseLabel });
+  latest.current = { hoverLabel, onSpreadChange, releaseLabel };
+  const pillRef = useRef(new Pill(1, 1));
   const [live, setLive] = useState(false);
   useImperativeHandle(ref, () => buttonRef.current!);
 
@@ -73,6 +86,9 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     let pressId = -1;
     let pressX = 0;
     let pressY = 0;
+    const touch = matchMedia("(hover: none)");
+    let swap = 0;
+    let focused = false;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pill = new Pill(1, 1);
     let width = 0;
@@ -98,6 +114,12 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       const cx = centerX + press.leanX.value;
       const cy = centerY + press.leanY.value;
       strands.update(dt, body, x - cx, y - cy, held);
+      const dx = x - cx - Math.max(-body.half, Math.min(body.half, x - cx));
+      const over = held && Math.hypot(dx, y - cy) < body.radius;
+      // Nothing hovers on a touch screen, so there the button takes turns.
+      const second = over || press.down || focused || (touch.matches && time % 5 > 2.6);
+      const goal = second && latest.current.hoverLabel ? 1 : 0;
+      swap = calm.matches ? goal : swap + Math.sign(goal - swap) * Math.min(Math.abs(goal - swap), dt / 0.28);
       renderer.draw(strands, {
         width,
         height,
@@ -110,6 +132,7 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
         time,
         restHeight,
         press,
+        swap,
         hand: held ? 1 : 0,
       });
       if (!calm.matches || press.moving) return true;
@@ -130,11 +153,12 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       centerY = b.top - r.top + b.height / 2;
       const radius = b.height / 2;
       pill = new Pill(Math.max(0, b.width / 2 - radius), radius);
+      pillRef.current = pill;
       canvas.style.left = `${r.left - c.left - (border?.clientLeft ?? 0)}px`;
       canvas.style.top = `${r.top - c.top - (border?.clientTop ?? 0)}px`;
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
-      renderer.setLabel(drawLabel(button, dpr));
+      renderer.setLabels(drawLabel(button, dpr), drawLabel(button, dpr, latest.current.hoverLabel ?? button.textContent ?? ""));
       settled = 0;
       loop.wake();
     };
@@ -188,6 +212,17 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     const keyUp = () => {
       if (pressId === -1) press.end();
     };
+    const focus = () => {
+      focused = button.matches(":focus-visible");
+      settled = 0;
+      loop.wake();
+    };
+    const blur = () => {
+      focused = false;
+      keyUp();
+      settled = 0;
+      loop.wake();
+    };
     const lift = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") release();
     };
@@ -195,7 +230,8 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     button.addEventListener("pointerdown", pressDown);
     button.addEventListener("keydown", keyDown);
     button.addEventListener("keyup", keyUp);
-    button.addEventListener("blur", keyUp);
+    button.addEventListener("focus", focus);
+    button.addEventListener("blur", blur);
     window.addEventListener("pointermove", pressMove);
     window.addEventListener("pointerup", pressUp);
     window.addEventListener("pointercancel", pressUp);
@@ -218,7 +254,8 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
       button.removeEventListener("pointerdown", pressDown);
       button.removeEventListener("keydown", keyDown);
       button.removeEventListener("keyup", keyUp);
-      button.removeEventListener("blur", keyUp);
+      button.removeEventListener("focus", focus);
+      button.removeEventListener("blur", blur);
       window.removeEventListener("pointermove", pressMove);
       window.removeEventListener("pointerup", pressUp);
       window.removeEventListener("pointercancel", pressUp);
@@ -232,7 +269,27 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
     };
   }, [boundsRef]);
 
-  useEffect(() => relabel.current(), [children]);
+  useEffect(() => relabel.current(), [children, hoverLabel]);
+
+  // Built ahead of the first click, so the goo bursts out without a pause.
+  useEffect(() => {
+    if (!spread) return;
+    const build = () => {
+      takeover.current ??= createTakeover({
+        button: buttonRef.current!,
+        pill: () => pillRef.current,
+        hint: latest.current.releaseLabel,
+        onChange: (open) => latest.current.onSpreadChange?.(open),
+      });
+    };
+    const id = setTimeout(build, 400);
+    return () => {
+      clearTimeout(id);
+      takeover.current?.destroy();
+      takeover.current = null;
+    };
+  }, [spread]);
+  useEffect(() => takeover.current?.setHint(releaseLabel), [releaseLabel]);
 
   return (
     <>
@@ -240,6 +297,10 @@ export const SymbioteButton = forwardRef<HTMLButtonElement, SymbioteButtonProps>
         ref={buttonRef}
         type="button"
         {...rest}
+        onClick={(e) => {
+          onClick?.(e);
+          if (spread && !e.defaultPrevented) takeover.current?.open();
+        }}
         style={{ ...base, ...style, ...(live ? { color: "transparent", background: "transparent" } : null) }}
       >
         {children}
