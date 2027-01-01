@@ -197,9 +197,9 @@ void main() {
   vec4 color = vec4(0.0);
 
   // Shadow on the page.
-  vec2 drop = vec2(0.02, 0.165) * H / uSize;
+  vec2 drop = vec2(0.02, 0.19) * H / uSize;
   float shade = texture(uShadow, uv + vec2(-drop.x, drop.y)).r;
-  over(color, vec3(0.105, 0.10, 0.125), shade * 0.27);
+  over(color, vec3(0.105, 0.10, 0.125), shade * 0.30);
 
   float body = pill(p);
   vec2 strands = strandsAt(c);
