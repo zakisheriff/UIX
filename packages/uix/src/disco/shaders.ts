@@ -107,7 +107,7 @@ vec3 dayWall(vec2 p) {
   float a = fbm(p * 0.045);
   float b = fbm(p * 0.045 + vec2(0.07, 0.09));
   float fine = noise(p * 0.42) - 0.5;
-  wall += (a - b) * 0.16 + fine * 0.010 + (fbm(p * 0.011 + 4.0) - 0.5) * 0.030;
+  wall += (a - b) * 0.075 + fine * 0.010 + (fbm(p * 0.011 + 4.0) - 0.5) * 0.030;
 
   float g = groove(p);
   float edge = 1.0 / uScale;
