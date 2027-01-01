@@ -89,8 +89,8 @@ float spots(vec2 p, vec3 L, float sharp) {
   float d = dot(q, m) / dot(r, m);
   if (d < 0.0) return 0.0;
   vec3 f = q - r * d;
-  vec2 u = vec2(dot(f, t.e), dot(f, t.s)) / (t.size * R * 0.5);
-  float soft = (0.05 + d / R * 0.055) * sharp;
+  vec2 u = vec2(dot(f, t.e), dot(f, t.s)) / (t.size * R * 0.5 * (1.05 + d / R * 0.27));
+  float soft = (0.06 + d / R * 0.050) * sharp;
   vec2 k = 1.0 - smoothstep(vec2(0.90 - soft), vec2(0.90 + soft), abs(u));
   float life = hash(t.id + 1.3);
   float strength = smoothstep(0.10, 0.30, life) * mix(0.45, 1.0, hash(t.id + 8.1));
