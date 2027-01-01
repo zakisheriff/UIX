@@ -9,5 +9,5 @@
 }
 
 .stage button {
-  font-size: clamp(18px, 5.1vw, 27px);
+  font-size: clamp(18px, 5.1vw, 36px);
 }

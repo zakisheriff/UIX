@@ -29,11 +29,9 @@ export default function Page() {
             <CopyButton value={INSTALL} variant="filled" size="sm">Copy</CopyButton>
           </div>
         </div>
-        <div className="grid">
-          <Card name="Symbiote Button" category="Buttons" code={SYMBIOTE}>
-            <SymbioteDemo />
-          </Card>
-        </div>
+        <Card name="Symbiote Button" category="Buttons" code={SYMBIOTE}>
+          <SymbioteDemo />
+        </Card>
       </main>
     </>
   );

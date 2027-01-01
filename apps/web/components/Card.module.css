@@ -18,9 +18,16 @@
 .preview {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 1;
+  height: clamp(440px, 64vh, 680px);
   border-radius: 20px;
   isolation: isolate;
+}
+
+@media (max-width: 860px) {
+  .preview {
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 
 .meta {
