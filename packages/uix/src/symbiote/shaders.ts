@@ -95,6 +95,7 @@ uniform float uHandOn;
 uniform float uCoat;
 uniform vec4 uGlove;      // width, height, hotspot x, hotspot y (artwork units)
 uniform float uGloveScale;
+uniform float uGloveLod;
 out vec4 o;
 
 float hash(vec2 p) {
@@ -232,8 +233,9 @@ void main() {
 
   if (inGlove) {
     vec2 left = vec2(g.x * 0.5, g.y);
-    vec4 glove = texture(uHand, left);
-    vec4 cuff = texture(uHand, left + vec2(0.5, 0.0));
+    // Explicit level of detail: derivatives are undefined at the edge of this branch.
+    vec4 glove = textureLod(uHand, left, uGloveLod);
+    vec4 cuff = textureLod(uHand, left + vec2(0.5, 0.0), uGloveLod);
 
     // Goo runs in from the fingertips and closes over the palm last.
     float front = 0.55 * smoothstep(0.05, 0.72, g.y)
