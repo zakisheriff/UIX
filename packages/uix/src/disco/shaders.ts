@@ -154,7 +154,7 @@ vec3 dayWall(vec2 p) {
 
 vec3 nightWall(vec2 p) {
   float fall = length(p * vec2(0.85, 1.0)) / 560.0;
-  vec3 c = mix(vec3(0.102, 0.078, 0.196), vec3(0.044, 0.030, 0.128), smoothstep(0.1, 1.05, fall));
+  vec3 c = mix(vec3(0.112, 0.088, 0.208), vec3(0.048, 0.034, 0.134), smoothstep(0.1, 1.05, fall));
   c += (fbm(p * 0.045) - fbm(p * 0.045 + vec2(0.07, 0.09))) * 0.035;
   float g = groove(p);
   float inside = 1.0 - smoothstep(-5.0, 2.0, g);
