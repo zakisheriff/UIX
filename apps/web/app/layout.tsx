@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://uix.theatom.lk"),
   title: "UIX",
-  description: "React components that behave like real materials.",
+  description: "A collection of interactive React components. Try them live, then install them from npm.",
 };
 
 export const viewport: Viewport = {

@@ -1,7 +1,7 @@
 # <div align="center">UIX</div>
 
 <div align="center">
-<strong>React Components That Behave Like Real Materials</strong>
+<strong>A Collection of Interactive React Components</strong>
 </div>
 
 <br />
@@ -29,10 +29,10 @@
 
 <br />
 
-> **"A button should feel alive."**
+> **"Components should be fun to touch."**
 >
-> UIX isn't just another component library; it's a set of controls you want to touch.  
-> Every component is simulated and drawn live with WebGL, so it stretches, drips, rolls and reacts to your hand.
+> UIX is a home for interactive React components. Try them live on the site, then install them from npm.  
+> Each one is drawn live with WebGL, so it moves and reacts to your hand.
 
 ---
 
@@ -40,7 +40,7 @@
 
 UIX's mission is to be:
 
-- **A library of physical components** — controls that move like liquid, metal and light
+- **A home for interactive React components** — try them live, then use them in your own app
 - **A simple install** — one npm package, no stylesheet, no dependencies besides React
 - **Free and open source** — MIT licensed, for personal and commercial projects
 
@@ -49,7 +49,7 @@ UIX's mission is to be:
 ## ✨ Why UIX?
 
 Most component libraries give you flat rectangles with a hover colour.  
-UIX gives you **living black goo that grabs the cursor and swallows the whole page**, in one line of JSX.
+UIX gives you **components people stop to play with**, each ready to drop into your React app.
 
 ---
 
@@ -328,5 +328,5 @@ Made by <strong>Zaki Sheriff</strong>
 </p>
 
 <p align="center">
-<em>Because a button should feel alive.</em>
+<em>Because components should be fun to touch.</em>
 </p>
