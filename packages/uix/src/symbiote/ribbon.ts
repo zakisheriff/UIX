@@ -2,6 +2,7 @@ import { lerp, smoothstep } from "../math/scalar";
 import type { Pill } from "../math/pill";
 import { POINTS, type StrandField } from "./strands";
 import { Grabbers } from "./grabbers";
+import { Infection } from "./infection";
 import { Tendrils } from "./tendrils";
 
 const SUB = 4;
@@ -25,19 +26,24 @@ export class RibbonMesh {
   /** First vertex of the limbs. The strands that hold the glove come before them. */
   limbStart = 0;
   private grabbers = new Grabbers();
+  private infection = new Infection();
   private tendrils = new Tendrils();
   private xs = new Float32Array(SAMPLES);
   private ys = new Float32Array(SAMPLES);
 
   build(field: StrandField, pill: Pill, time: number, pad: number, room: number) {
     const H = pill.radius * 2;
-    const size = (field.strands.length + this.tendrils.list.length + this.grabbers.list.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
+    const size = (field.strands.length + this.tendrils.list.length + this.grabbers.list.length + this.infection.list.length + 1) * (SAMPLES * 2 + 6) * STRIDE;
     if (this.data.length < size) this.data = new Float32Array(size);
     this.count = 0;
     this.hairStart = 0;
 
     for (const g of this.grabbers.list) {
       const radius = this.grabbers.shape(g, time, pill, field, this.xs, this.ys);
+      if (radius) this.emit(pad, radius);
+    }
+    for (const g of this.infection.list) {
+      const radius = this.infection.shape(g, time, H, field, this.xs, this.ys);
       if (radius) this.emit(pad, radius);
     }
     this.limbStart = this.count;

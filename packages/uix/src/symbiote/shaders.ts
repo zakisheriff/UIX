@@ -352,6 +352,12 @@ void main() {
     float edge = textureLod(uHand, left, 3.6).a;
     float facing = clamp(0.55 + 2.2 * (hx * 0.6 + hy * 0.8), 0.0, 1.0);
     light += 0.34 * band(0.62, 0.92, 0.14, edge) * smoothstep(0.75, 1.0, glove.a) * facing * smoothstep(0.25, -0.05, body / H);
+    // Folds of wet goo sliding over the hand.
+    vec2 hq = art / 420.0 + 7.0;
+    vec2 slide = vec2(flow(hq + vec2(0.02, 0.0)) - flow(hq - vec2(0.02, 0.0)),
+                      flow(hq + vec2(0.0, 0.02)) - flow(hq - vec2(0.0, 0.02))) / 0.04;
+    vec3 hn = normalize(vec3(-slide * 0.075, 1.0));
+    light += 0.50 * pow(max(dot(hn, normalize(vec3(-0.42, -0.62, 0.66))), 0.0), 20.0) * smoothstep(0.55, 0.95, edge);
     ink = mix(ink, vec3(light, light * 0.97, light * 1.03), wet);
     over(color, ink, glove.a * uHandOn);
     word *= 1.0 - glove.a * uHandOn;
@@ -360,7 +366,11 @@ void main() {
     float front2 = clamp(0.5 - min(strands.x, strands.y) * uDpr, 0.0, 1.0) * smoothstep(-0.02, 0.06, body / H);
     over(color, vec3(0.030, 0.028, 0.034), front2);
 
-    over(color, cuff.rgb / max(cuff.a, 1e-3), cuff.a * uHandOn);
+    // The cuff is the last thing to go under.
+    vec3 trim = cuff.rgb / max(cuff.a, 1e-3);
+    float drown = smoothstep(0.0, 0.22, uCoat * 1.25 - 0.80 - 0.18 * noise(art * vec2(0.045, 0.030) + 11.0));
+    float ridge = 0.030 + 0.045 * trim.r;
+    over(color, mix(trim, vec3(ridge, ridge * 0.97, ridge * 1.03), drown), cuff.a * uHandOn);
   }
 
   // Wet strands holding the glove. They catch the light, or they would vanish
