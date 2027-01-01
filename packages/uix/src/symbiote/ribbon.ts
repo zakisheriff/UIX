@@ -46,7 +46,7 @@ export class RibbonMesh {
         this.pin(field.strands[s.from[0]].drawn, s.from[1], field.strands[s.to[0]].drawn, s.to[1]);
       }
       this.emit(s.kind === "hair" ? HAIR_PAD : pad, (t) => {
-        if (s.kind === "hair") return Math.max(0.28, s.radius * H) * grown;
+        if (s.kind === "hair") return lerp(-HAIR_PAD, Math.max(0.28, s.radius * H), smoothstep(0.45, 0.85, field.attach));
         const along = (t * span) / H;
         const foot = s.root * Math.exp(-along / 0.3) * smoothstep(-0.02, 0.2, along);
         const grip = 0.016 * Math.exp(-((1 - t) * span) / H / 0.12);
