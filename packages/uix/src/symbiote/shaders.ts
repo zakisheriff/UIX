@@ -173,7 +173,7 @@ vec3 shadeGoo(vec2 p, float d, vec2 n, float body) {
   float R = 0.072 + 0.03 * pull;
   v = mix(v, 0.018, pull * smoothstep(0.24, 0.03, length(k - vec2(0.0, 0.07))) * 0.9);
   float cap = smoothstep(R, R - 0.03, r);
-  v = mix(v, 0.10 + 0.10 * smoothstep(0.06, -0.06, k.y), cap * pull * 0.8);
+  v = mix(v, 0.05 + 0.10 * smoothstep(0.05, -0.07, k.y), cap * pull * 0.7);
   float lit = dot(k / max(r, 1e-4), normalize(vec2(0.86, -0.42)));
   v += pull * 0.42 * band(R * 0.60, R * 0.95, 0.012, r) * smoothstep(0.45, 1.0, lit);
 
