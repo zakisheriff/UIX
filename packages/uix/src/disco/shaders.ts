@@ -177,10 +177,10 @@ vec3 room(vec3 r, float pick) {
   vec3 wall = mix(vec3(0.60, 0.585, 0.55), vec3(0.79, 0.775, 0.735), pick);
   vec2 d = r.xy;
   float len = length(d);
-  vec3 dim = mix(vec3(0.40, 0.385, 0.40), vec3(0.13, 0.108, 0.095), smoothstep(0.45, 0.98, len + (noise(d * 3.0) - 0.5) * 0.5));
+  vec3 dim = mix(vec3(0.52, 0.50, 0.50), vec3(0.13, 0.108, 0.095), smoothstep(0.52, 0.96, len + (noise(d * 3.0) - 0.5) * 0.5));
   dim = mix(dim, vec3(0.44, 0.43, 0.56), smoothstep(0.55, 0.75, noise(d * 4.0 + 9.0)) * 0.75);
   dim = mix(dim, vec3(0.38, 0.35, 0.25), smoothstep(0.66, 0.8, noise(d * 5.0 + 31.0)) * 0.6);
-  dim *= 0.55 + 0.8 * noise(d * 9.0 + 2.0);
+  dim *= 0.66 + 0.68 * noise(d * 9.0 + 2.0);
   float w = noise(d * vec2(3.4, 3.0) + vec2(11.4, 4.2));
   float window = smoothstep(0.60, 0.655, w) * (1.0 - smoothstep(0.72, 0.92, len));
   vec3 glass = mix(vec3(0.70, 0.95, 0.94), vec3(1.0, 1.0, 0.985), smoothstep(0.35, 0.60, noise(d * 6.0 + 17.0)));
