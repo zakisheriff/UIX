@@ -75,8 +75,8 @@ export function createSymbioteRenderer(canvas: HTMLCanvasElement) {
 
   return {
     setLabels(first: HTMLCanvasElement, second: HTMLCanvasElement) {
-      upload(labelTexture, first, false);
-      upload(altTexture, second, false);
+      upload(labelTexture, first, true);
+      upload(altTexture, second, true);
     },
 
     draw(strands: StrandField, f: SymbioteFrame) {

@@ -145,6 +145,22 @@ float band(float a, float b, float s, float v) {
 void over(inout vec4 dst, vec3 rgb, float a) {
   dst = vec4(rgb * a, a) + dst * (1.0 - a);
 }
+/** Label coverage, softened by a radius given in button heights. */
+float softLabel(sampler2D label, vec2 uv, float radius) {
+  if (radius < 0.002) return textureLod(label, uv, 0.0).a;
+  vec2 size = vec2(textureSize(label, 0));
+  float gap = radius * size.y * 0.5;
+  float lod = max(0.0, log2(gap));
+  float sum = 0.0, total = 0.0;
+  for (int y = -3; y <= 3; y++)
+  for (int x = -3; x <= 3; x++) {
+    vec2 k = vec2(x, y);
+    float w = exp(-dot(k, k) / 4.5);
+    sum += w * textureLod(label, uv + k * gap / size, lod).a;
+    total += w;
+  }
+  return sum / total;
+}
 float dist(ivec2 c, vec2 p) {
   return unite(strandsAt(c), pill(p));
 }
@@ -292,12 +308,11 @@ void main() {
   vec2 l = (lp + vec2(uPill.x + uPill.y, uPill.y)) / vec2(2.0 * (uPill.x + uPill.y), H);
   if (all(greaterThan(l, vec2(0.0))) && all(lessThan(l, vec2(1.0))))
   {
-    // The old word sinks up into the goo while the new one rises from below.
-    float sink = smoothstep(0.0, 0.6, uSwap), rise = smoothstep(0.4, 1.0, uSwap);
-    float wobble = 0.05 * sin(l.x * 26.0 + uTime * 7.0);
-    vec2 a = l + vec2(0.0, sink * (0.20 + wobble));
-    vec2 b = l - vec2(0.0, (1.0 - rise) * (0.20 + wobble));
-    float ink = textureLod(uLabel, a, 0.0).a * (1.0 - sink) + textureLod(uAltLabel, b, 0.0).a * rise;
+    // One word melts out of focus while the other comes into it.
+    float leave = smoothstep(0.0, 0.70, uSwap), enter = smoothstep(0.30, 1.0, uSwap);
+    float ink = 0.0;
+    if (leave < 1.0) ink += softLabel(uLabel, l, 0.10 * leave) * (1.0 - leave);
+    if (enter > 0.0) ink += softLabel(uAltLabel, l, 0.10 * (1.0 - enter)) * enter;
     over(color, vec3(0.945, 0.935, 0.955), ink);
   }
 
