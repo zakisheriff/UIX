@@ -159,7 +159,7 @@ vec3 nightWall(vec2 p) {
   float g = groove(p);
   float inside = 1.0 - smoothstep(-5.0, 2.0, g);
   float lip = smoothstep(-34.0, 14.0, groove(p - vec2(30.0, 46.0)));
-  c *= 1.0 - inside * mix(0.16, 0.56, lip);
+  c *= 1.0 - inside * mix(0.12, 0.40, lip);
   vec2 q = p - vec2(uBall, 0.0);
   c *= 1.0 - 0.45 * (1.0 - smoothstep(-20.0, 46.0, length(q - vec2(12.0, 22.0)) - R));
 
