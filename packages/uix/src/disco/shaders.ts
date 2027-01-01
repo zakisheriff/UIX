@@ -248,9 +248,9 @@ vec3 nightBall(vec3 n, Tile t, float grout) {
   c += vec3(0.25, 0.25, 0.24) * smoothstep(0.935, 0.975, hash(t.id + 6.0)) * (0.5 + t.uv.x);
   c *= mix(1.0, 0.50, smoothstep(0.25, 1.0, n.y)) * mix(0.55, 1.0, smoothstep(0.0, 0.50, n.z));
   // Every mirror picks up one of the lamps, and some flash as they line up.
-  float pick = hash(t.id + 7.0);
-  float tone = 0.74 - t.n.x * 0.17 - t.n.y * 0.05 + (pick - 0.5) * 0.16 + 0.03 * sin(uTime * 0.6);
-  vec3 film = pick > 0.90 ? vec3(1.0, 0.72, 0.18) : mix(hue(tone), vec3(1.0), 0.10);
+  float lamp = hash(t.id + 7.0);
+  float tone = 0.74 - t.n.x * 0.17 - t.n.y * 0.05 + (lamp - 0.5) * 0.16 + 0.03 * sin(uTime * 0.6);
+  vec3 film = lamp > 0.90 ? vec3(1.0, 0.72, 0.18) : mix(hue(tone), vec3(1.0), 0.10);
   float bright = dot(c, vec3(0.30, 0.59, 0.11));
   c = mix(c, film * (bright * 2.3 + 0.07) + bright * 0.10, 0.74);
   float spark = smoothstep(0.84, 1.0, sin(uTime * 2.3 + hash(t.id + 3.0) * TAU)) * step(0.60, hash(t.id + 9.0));
