@@ -217,9 +217,9 @@ vec3 nightBall(vec3 n, Tile t, float grout) {
   vec2 j = (hash2(t.id) - 0.5) * 0.045;
   vec3 m = normalize(t.n + t.e * j.x + t.s * j.y);
   vec3 c = mix(vec3(0.400, 0.360, 0.345), vec3(0.205, 0.235, 0.290), smoothstep(-0.55, 0.45, n.y + n.x * 0.35));
-  c = mix(c, vec3(0.300, 0.170, 0.205), halo(n, vec2(-0.85, 0.10), 0.20) * 0.75);
-  c = mix(c, vec3(0.185, 0.255, 0.390), halo(n, vec2(0.70, 0.45), 0.20) * 0.65);
-  c *= 0.78 + 0.44 * pick;
+  c = mix(c, vec3(0.300, 0.170, 0.205), halo(n, vec2(-0.85, 0.20), 0.22) * 0.70);
+  c = mix(c, vec3(0.190, 0.235, 0.325), halo(n, vec2(0.70, 0.45), 0.20) * 0.65);
+  c *= 0.70 + 0.52 * pick;
   c += vec3(0.25, 0.25, 0.24) * smoothstep(0.935, 0.975, hash(t.id + 6.0)) * (0.5 + t.uv.x);
   c *= mix(1.0, 0.50, smoothstep(0.25, 1.0, n.y)) * mix(0.55, 1.0, smoothstep(0.0, 0.50, n.z));
   c = mix(c, vec3(0.075, 0.062, 0.082), grout * 0.86);
@@ -228,9 +228,9 @@ vec3 nightBall(vec3 n, Tile t, float grout) {
   c = mix(c, vec3(1.00, 0.60, 0.76), glint(m, PINK, 0.9945) * face);
   c = mix(c, vec3(1.00, 0.985, 0.94), glint(m, WHITE, 0.9930) * face);
   c = mix(c, vec3(0.74, 0.88, 1.00), glint(m, BLUE, 0.9945) * face);
-  c += vec3(0.95, 0.22, 0.46) * (0.26 * halo(n, PINK, 0.022) + 0.13 * halo(n, PINK, 0.11));
+  c += vec3(0.95, 0.22, 0.46) * (0.26 * halo(n, PINK, 0.022) + 0.07 * halo(n, PINK, 0.09));
   c += vec3(1.00, 0.95, 0.84) * (0.30 * halo(n, WHITE, 0.018) + 0.09 * halo(n, WHITE, 0.09));
-  c += vec3(0.28, 0.52, 1.00) * (0.26 * halo(n, BLUE, 0.020) + 0.11 * halo(n, BLUE, 0.11));
+  c += vec3(0.28, 0.52, 1.00) * (0.26 * halo(n, BLUE, 0.020) + 0.06 * halo(n, BLUE, 0.09));
   return c;
 }
 
